@@ -1,6 +1,6 @@
 {
-  "refW": 2072,
-  "refH": 1104,
+  "refW": 1296,
+  "refH": 605,
   "projectData": {
     "assets": [
       {
@@ -126,8 +126,8 @@
                         "br": 1,
                         "cl": 1,
                         "cr": 1,
-                        "tc": 1,
-                        "bc": 1
+                        "tc": 0,
+                        "bc": 0
                       },
                       "attributes": {
                         "id": "i2np8"
@@ -149,8 +149,8 @@
                         "br": 1,
                         "cl": 1,
                         "cr": 1,
-                        "tc": 1,
-                        "bc": 1
+                        "tc": 0,
+                        "bc": 0
                       },
                       "attributes": {
                         "id": "ixnaw"
@@ -171,8 +171,8 @@
                         "br": 1,
                         "cl": 1,
                         "cr": 1,
-                        "tc": 1,
-                        "bc": 1
+                        "tc": 0,
+                        "bc": 0
                       },
                       "attributes": {
                         "data-shopify-section": "merch",
