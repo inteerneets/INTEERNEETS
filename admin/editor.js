@@ -573,13 +573,6 @@ bm.add('shopify-products', {
       Shopify products will load here
     </div>`,
 });
-bm.add('custom-widget', {
-  label: 'Embed / Widget',
-  category: 'Studio',
-  content: `<div class="custom-widget-block" style="position:absolute;top:80px;left:80px;width:380px;min-height:160px;z-index:10;border:2px dashed #555;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#555;font-family:'Inter',sans-serif;padding:20px;cursor:move;">
-    Click me, then use the &lt;/&gt; Widget button to paste your embed code
-  </div>`,
-});
 
 // ═══════════════════════════════════════════════════════════════
 // TOAST
@@ -1381,89 +1374,28 @@ document.getElementById('btn-add-image').addEventListener('click', () => {
   });
 });
 
-// SoundCloud playlist card: a see-through player you can drag anywhere and resize by its corners
-const isSoundCloud = (c) => !!(c && c.getAttributes && c.getAttributes()['data-soundcloud-player']);
-function makeSoundCloudResizable(c) {
-  if (!isSoundCloud(c)) return;
+// Spotify playlist card: a see-through player you can drag anywhere and resize by its corners
+const isSpotify = (c) => !!(c && c.getAttributes && c.getAttributes()['data-spotify-player']);
+function makeSpotifyResizable(c) {
+  if (!isSpotify(c)) return;
   c.set('resizable', { tl: 1, tr: 1, bl: 1, br: 1, cl: 1, cr: 1, tc: 1, bc: 1 });
 }
-editor.on('component:add', makeSoundCloudResizable);
-editor.on('component:selected', makeSoundCloudResizable);
-function scMount() {
-  try { const doc = editor.Canvas.getDocument(); if (doc && doc.body && window.SoundCloudPlayer) SoundCloudPlayer.mountAll(doc, { editor: true }); } catch (e) { /* canvas not ready */ }
+editor.on('component:add', makeSpotifyResizable);
+editor.on('component:selected', makeSpotifyResizable);
+function spotifyMount() {
+  try { const doc = editor.Canvas.getDocument(); if (doc && doc.body && window.SpotifyPlayer) SpotifyPlayer.mountAll(doc, { editor: true }); } catch (e) { /* canvas not ready */ }
 }
-setInterval(scMount, 1500);
+setInterval(spotifyMount, 1500);
 document.getElementById('btn-add-playlist').addEventListener('click', () => {
-  const raw = prompt('Paste the link of your public SoundCloud playlist (SoundCloud > Share > Copy link), for example https://soundcloud.com/you/sets/your-playlist :', localStorage.getItem('scLast') || '');
+  const raw = prompt('Paste the link of your PUBLIC Spotify playlist (Spotify > ... > Share > Copy link to playlist):', localStorage.getItem('spLast') || '');
   if (!raw) return;
-  const id = SoundCloudPlayer.urlOf(raw);
-  if (!id) { showToast('That is not a SoundCloud link'); return; }
-  localStorage.setItem('scLast', raw);
-  const c = editor.getWrapper().append('<div data-soundcloud-player="' + id + '" style="position:absolute;top:80px;left:80px;width:380px;height:480px;z-index:10;"></div>')[0];
+  const id = SpotifyPlayer.idOf(raw);
+  if (!id) { showToast('That is not a Spotify playlist link'); return; }
+  localStorage.setItem('spLast', raw);
+  const c = editor.getWrapper().append('<div data-spotify-player="' + id + '" style="position:absolute;top:80px;left:80px;width:380px;height:480px;z-index:10;"></div>')[0];
   editor.select(c);
-  setTimeout(scMount, 150);
+  setTimeout(spotifyMount, 150);
   showToast('Playlist added: drag it anywhere, resize it by its corners');
-});
-
-// ─── Custom HTML/Embed Widget ───
-const isWidgetComp = (c) => !!(c && c.getAttributes && (String(c.getAttributes()['class'] || '').includes('custom-widget-block')));
-function makeWidgetResizable(c) {
-  if (!isWidgetComp(c)) return;
-  c.set('resizable', { tl: 1, tr: 1, bl: 1, br: 1, cl: 1, cr: 1, tc: 1, bc: 1 });
-}
-editor.on('component:add', makeWidgetResizable);
-editor.on('component:selected', makeWidgetResizable);
-
-function injectWidgetEditorCss() {
-  try {
-    const doc = editor.Canvas.getDocument();
-    if (!doc || !doc.head) return;
-    let tag = doc.getElementById('widget-editor-css');
-    if (!tag) {
-      tag = doc.createElement('style');
-      tag.id = 'widget-editor-css';
-      doc.head.appendChild(tag);
-    }
-    tag.textContent = '.custom-widget-block * { pointer-events: none !important; user-select: none !important; } .custom-widget-block { cursor: move !important; }';
-  } catch (_) {}
-}
-editor.on('canvas:frame:load', injectWidgetEditorCss);
-setInterval(injectWidgetEditorCss, 1500);
-
-document.getElementById('btn-add-widget').addEventListener('click', () => {
-  // A widget block is selected (e.g. dragged in from Studio > Embed / Widget): fill / replace its code
-  const sel = editor.getSelected();
-  if (isWidgetComp(sel)) {
-    const cur = sel.getEl() ? sel.getEl().innerHTML.trim() : '';
-    const placeholder = /paste your embed code/i.test(cur) ? '' : cur;
-    const newCode = prompt('Paste your embed/widget HTML or iframe code:', placeholder);
-    if (!newCode || !newCode.trim()) return;
-    sel.components(newCode);
-    sel.addStyle({ border: 'none', padding: '0', display: 'block' });
-    makeWidgetResizable(sel);
-    injectWidgetEditorCss();
-    markDirty(currentPage);
-    showToast('Widget updated');
-    return;
-  }
-  const code = prompt('Paste your embed/widget HTML or iframe code:');
-  if (!code || !code.trim()) return;
-  // Wrap in a container so GrapesJS treats it as one draggable block
-  const c = editor.getWrapper().append({
-    type: 'default',
-    content: code,
-    attributes: { class: 'custom-widget-block' },
-    style: { position: 'absolute', top: '80px', left: '80px', width: '380px', 'min-height': '160px', 'z-index': '10' },
-  })[0];
-  if (c) {
-    const el = c.getEl();
-    if (el) el.innerHTML = code;
-    makeWidgetResizable(c);
-    editor.select(c);
-    injectWidgetEditorCss();
-    markDirty(currentPage);
-    showToast('Widget added: drag it anywhere, resize it by its corners');
-  }
 });
 
 // ═══════════════════════════════════════════════════════════════
@@ -2145,48 +2077,23 @@ function ensureExtraTools(c) {
   }
   if (add.length) c.set('toolbar', [...add, ...tb]);
 }
-// "Link" shortcut on the little toolbar above a selected SoundCloud playlist
+// "Link" shortcut on the little toolbar above a selected Spotify playlist
 (function addSpotifyTool() {
   const prev = ensureExtraTools;
   ensureExtraTools = function (c) {
     prev(c);
-    if (!isSoundCloud(c)) return;
+    if (!isSpotify(c)) return;
     const tb = c.get('toolbar') || [];
     if (tb.some((t) => t.id === 'q-sp')) return;
-    c.set('toolbar', [{ id: 'q-sp', label: '<span class="tb-fmt" style="font-size:11px">\u266B Link</span>', attributes: { title: 'Change the SoundCloud playlist' }, command: () => {
-      const raw = prompt('SoundCloud playlist link:', c.getAttributes()['data-soundcloud-player'] || '');
+    c.set('toolbar', [{ id: 'q-sp', label: '<span class="tb-fmt" style="font-size:11px">\u266B Link</span>', attributes: { title: 'Change the Spotify playlist' }, command: () => {
+      const raw = prompt('Spotify playlist link:', c.getAttributes()['data-spotify-player'] || '');
       if (!raw) return;
-      const id = SoundCloudPlayer.urlOf(raw);
-      if (!id) { showToast('That is not a SoundCloud link'); return; }
-      c.addAttributes({ 'data-soundcloud-player': id });
-      const el = c.getEl(); if (el) SoundCloudPlayer.remount(el, { editor: true });
+      const id = SpotifyPlayer.idOf(raw);
+      if (!id) { showToast('That is not a Spotify playlist link'); return; }
+      c.addAttributes({ 'data-spotify-player': id });
+      const el = c.getEl(); if (el) SpotifyPlayer.remount(el, { editor: true });
       markDirty(currentPage);
     } }, ...tb]);
-  };
-})();
-
-// "Code" shortcut on the toolbar above a selected custom widget
-(function addWidgetTool() {
-  const prev = ensureExtraTools;
-  ensureExtraTools = function (c) {
-    prev(c);
-    if (!isWidgetComp(c)) return;
-    const tb = c.get('toolbar') || [];
-    if (tb.some((t) => t.id === 'q-widget-code')) return;
-    c.set('toolbar', [{
-      id: 'q-widget-code',
-      label: '<span class="tb-fmt" style="font-size:11px">&lt;/&gt; Code</span>',
-      attributes: { title: 'Edit the HTML / Embed code' },
-      command: () => {
-        const cur = c.get('content') || (c.getEl() ? c.getEl().innerHTML : '');
-        const code = prompt('Edit embed/widget HTML or iframe code:', cur);
-        if (code == null) return;
-        c.set('content', code);
-        const el = c.getEl();
-        if (el) el.innerHTML = code;
-        markDirty(currentPage);
-      }
-    }, ...tb]);
   };
 })();
 
@@ -2565,67 +2472,6 @@ byId('bi-replace').addEventListener('click', () => {
     },
   });
 });
-
-// ─── Image Link URL + Shadow/Glow ───
-const biShadowEd = makeShadowEditor(byId('bi-shadow-box'), {
-  spread: false,
-  onChange: (v) => {
-    const c = imgSel();
-    if (c && isImageComp(c)) c.addStyle({ filter: wrapDrop(v) });
-  },
-});
-function getImageLink(c) {
-  // Check if the image has a data-link attribute or is wrapped in an <a>
-  const attrs = c.getAttributes();
-  if (attrs['data-link']) return attrs['data-link'];
-  const parent = c.parent();
-  if (parent && (parent.get('tagName') || '').toLowerCase() === 'a') {
-    return parent.getAttributes().href || '';
-  }
-  return '';
-}
-function setImageLink(c, url) {
-  if (!c || !isImageComp(c)) return;
-  // If the picture already sits inside an <a>, keep that <a> in sync too
-  const par = c.parent();
-  const wrapped = par && (par.get('tagName') || '').toLowerCase() === 'a';
-  // Store the link as a data attribute and set cursor
-  if (url) {
-    c.addAttributes({ 'data-link': url });
-    c.addStyle({ cursor: 'pointer' });
-    if (wrapped) par.addAttributes({ href: url });
-  } else {
-    c.removeAttributes(['data-link']);
-    c.addStyle({ cursor: '' });
-    if (wrapped) par.addAttributes({ href: '' });
-  }
-  markDirty(currentPage);
-}
-// Extend syncImagePanel to handle link + shadow
-const _origSyncImagePanel = syncImagePanel;
-syncImagePanel = function () {
-  _origSyncImagePanel();
-  const c = imgSel();
-  if (!c || !isImageComp(c)) return;
-  const link = getImageLink(c);
-  byId('bi-link').value = link;
-  byId('bi-shadow-section').style.display = link ? '' : 'none';
-  // Sync shadow editor from current filter style
-  const el = c.getEl();
-  if (el) {
-    const cs = el.ownerDocument.defaultView.getComputedStyle(el);
-    const f = cs.filter || 'none';
-    biShadowEd.set(f !== 'none' ? f : 'none');
-  }
-};
-byId('bi-link').addEventListener('input', (e) => {
-  const c = imgSel();
-  if (!c || !isImageComp(c)) return;
-  const url = e.target.value.trim();
-  setImageLink(c, url);
-  byId('bi-shadow-section').style.display = url ? '' : 'none';
-});
-
 // "Size" shortcut on the little toolbar above a selected picture
 (function addImageTool() {
   const prev = ensureExtraTools;

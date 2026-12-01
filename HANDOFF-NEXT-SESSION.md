@@ -1,6 +1,6 @@
-# INTEERNEETS – Handoff for Next Session (Restored to `4b464fc` Baseline)
+# INTEERNEETS – Handoff for Next Session (Restored to `ef584c7` Nov 18 Baseline)
 
-This handoff captures the exact state of the project after reverting the live site code to **`4b464fc`** (Nov 24, 21:55 — the working version with the dynamic size-price sync fix) while keeping all user `content/*.json` saves untouched.
+The live site code is now restored to **`ef584c7`** (2026-11-18 — the last clean version before the Nov 24–25 changes), while keeping all your `content/*.json` saves untouched.
 
 ---
 
@@ -12,46 +12,38 @@ This handoff captures the exact state of the project after reverting the live si
 - **Git clone (author, test, commit, push here):** `C:\Users\xxx\Documents\GitHub\INTEERNEETS` (branch `main`)
 - **Desktop deploy mirror (what `wrangler deploy` uploads):** `C:\Users\xxx\Desktop\INTEERNEETS\INTEERNEETS WEB`
 - **Git binary:** `$env:LOCALAPPDATA\GitHubDesktop\app-3.6.11\resources\app\git\cmd\git.exe`
-- **Safety backup tags on GitHub (never deleted):**
-  - `backup-before-revert-to-4b464fc` — exact `main` state (`d835ed6`) right before reverting to `4b464fc`, containing all Phase 3 features (`marquee.js`, `#cart-fast`, red/black fade, zoomed drag/snap/push, unlimited page growth, 8-handle widget resize, etc.) for clean reference/porting.
+- **Backup tags on GitHub (never deleted):**
+  - `backup-before-revert-to-4b464fc` — full Nov 25 / Dec 1 state (`d835ed6`) containing all Phase 3 features (`#cart-fast`, red/black fade, `marquee.js`, zoomed drag/snap/push, unlimited page growth, 8-handle widget resize, etc.).
   - `backup-before-revert` — earlier Nov 24 backup before the first revert.
 
 ---
 
-## 2. What Is Active Right Now (`4b464fc` Code + Latest `content/*.json`)
+## 2. What Is Live Right Now (`ef584c7` Code + Latest `content/*.json`)
 
-- **Dynamic variant pricing (`shopify-shop.js`):** Queries `price { amount currencyCode }` per variant and updates `.pg-price` when selecting size/options (`variantPriceUpdate`).
-- **SoundCloud playlist player (`soundcloud-player.js`):** Glassmorphic SoundCloud player widget (replaced Spotify in `6a20726`).
-- **Embed / Widget block (`admin/editor.js`, `admin/index.html`):** `</> Widget` toolbar button (fills selected widget or creates a new `.custom-widget-block`) + Studio sidebar `Embed / Widget` block.
-- **Image clickable links + shadow/glow (`admin/editor.js`, `admin/index.html`, `index.html`):** Picture panel `Link URL` (`#bi-link`, saved as `data-link`) + shadow/glow picker (`#bi-shadow-box`), with live-site click handler.
-- **Performance & Product page scroll (`index.html`, `shopify-shop.js`):** Cached section offsets (`cacheSectionOffsets`), product page scrolls cleanly on size dropdown open (`productFit`).
-- **Glass scrollbar (`glass-scroll.js`):** Active on pages and product overlay.
+- **Clean Nov 18 site & editor:** No `</> Widget` button, no picture `Link URL` / shadow-glow, no `marquee.js` scrolling text, no `#cart-fast` top-right overlay, no Nov 24–25 drag/canvas rewrites.
+- **Original features intact:** Scaled stage desktop layout, stacked mobile layout, Printful-style Shop with categories/subcategories/search/sort/color swatches, custom black/red product page, glass scrollbar (`glass-scroll.js`), Spotify player (`spotify-player.js`), and security hardening (`d25943e`).
 - **User's saved pages (`content/*.json`):** Untouched (`page-home.json`, `page-shop.json`, `page-product-*.json`, `settings.json`, etc.).
-
-### Known quirks present in `4b464fc` (already documented in `HANDOFF-SESSION-2.md`)
-- Cart button (`shopify-shop.js` + `index.html`) only appears once an item is in the cart (or per `4b464fc` toggle CSS at `top:12px; right:16px`), and may sit near the `56px` top menu bar.
-- Widget blocks in `4b464fc` do not have the custom 8-handle resizer, `+24px` native scrollbar clip, or `Scroll` glass-scrollbar box yet.
-- Editor canvas in `4b464fc` does not have the later fixed-stage zoom/drag/snap/push rewrite or unlimited page growth yet.
 
 ---
 
-## 3. Features to Port Cleanly in the Next Session (From `backup-before-revert-to-4b464fc`)
+## 3. Features to Build Cleanly Next Session (On Top of `ef584c7`)
 
-When adding these features back on top of `4b464fc`, implement and browser-test **one feature at a time** in Playwright (`node server.js` on port `8000`) and upload to **Preview** (`https://preview-inteerneets.inteerneets.workers.dev`) before deploying to live:
+Add **one feature at a time**, verify in headless Chromium (`node server.js` on port `8000`), upload to **Preview** (`https://preview-inteerneets.inteerneets.workers.dev`), and only deploy to live after you approve:
 
-1. **Always-visible transparent Cart button in top-right (`#cart-fast` + `InteerShop.prewarm()`):**
-   - Instant render from `localStorage.ish_cart` (icon + item count, no box, no shadow/outline).
-   - Smooth red ↔ black color fade (`transition: color .4s ease`) when scrolling onto or opening a red background (`#ff0000` Shop / `#f80000` Product overlay) and back to red on all other pages.
-   - Reference commit in backup: `71f3fce`..`61df696`.
-2. **Scrolling text (`marquee.js`) + `Scroll/Align` text toolbar + independent text width resize:**
-   - Smooth GPU `transform: translate3d` `::after` loop with 1-space gap, width restoration on toggle-off, `43px` white default text, width-only resize handles.
-   - Reference commits in backup: `1afa6c2`, `620b83b`, `bfb977e`, `3df4cd2`.
-3. **Editor drag, snapping, sibling push-away & unlimited page height:**
-   - Zoom-accurate floating drag (`snapshotAbs`, `ptr`, `applySnap`, `resolveOverlaps`), blue-guide flow mode (`autoDragMode`), 1-step undo (`trackSelection: false`, `.gjs-freezed` cleanup), downward page growth + edge auto-scroll (`growPage`, `tick`, `growOnEdit`), and click-through floating sections (`.ed-clickthrough`).
-   - Reference commits in backup: `33d5359`, `004dfdd`, `3df4cd2`, `71f3fce`, `9e7bd3d`.
-4. **Widget / Embed block polish:**
-   - Code persistence via `setWidgetCode`/`getWidgetCode`, custom 8-handle resize (`makeWidgetResizable`), `+24px` iframe width clip for unstyleable third-party scrollbars, and `Scroll` toolbar button (`data-scroll-h` + `--eh`) wired to `glass-scroll.js`.
-   - Reference commits in backup: `33d5359`, `004dfdd`, `bfb977e`, `71f3fce`.
+1. **Dynamic variant price sync (`shopify-shop.js`):**
+   - Query `price { amount currencyCode }` on `variants(first:100){nodes{...}}` and update `.pg-price` when size/options change (`variantPriceUpdate`, matching `selectedOptions`).
+   - Reference commit: `4b464fc` (Shopify query & matcher only, without widgets/other changes).
+2. **SoundCloud playlist player (`soundcloud-player.js`, optional if replacing Spotify):**
+   - Reference commit: `6a20726`.
+3. **Always-visible transparent Cart button (`#cart-fast`) with smooth red ↔ black fade:**
+   - Top-right icon + count from `localStorage.ish_cart`, no box/outline/shadow, smooth `color` fade to black over red backgrounds (`#ff0000` / `#f80000`) and back to red on all other pages.
+   - Reference commits in `backup-before-revert-to-4b464fc`: `71f3fce`..`61df696`.
+4. **Scrolling text (`marquee.js`), `Scroll/Align` panel & independent text width resize:**
+   - Reference commits in `backup-before-revert-to-4b464fc`: `1afa6c2`, `620b83b`, `bfb977e`, `3df4cd2`.
+5. **Editor drag/snap/push & unlimited downward page height:**
+   - Reference commits in `backup-before-revert-to-4b464fc`: `33d5359`, `004dfdd`, `3df4cd2`, `71f3fce`, `9e7bd3d`.
+6. **Embed / Widget block & picture links (only if wanted):**
+   - Reference commits in `backup-before-revert-to-4b464fc`: `33d5359`, `004dfdd`, `bfb977e`, `71f3fce`.
 
 ---
 
