@@ -107,9 +107,6 @@ const editor = grapesjs.init({
   // Manual save/load — no built-in storage
   storageManager: false,
 
-  // Selecting something is not an undo step (it made Ctrl+Z / redo need extra presses)
-  undoManager: { trackSelection: false },
-
   // Canvas: inject Google Fonts so they render inside the iframe
   canvas: {
     styles: [GOOGLE_FONTS_URL],
@@ -499,7 +496,7 @@ bm.add('spacer', {
 bm.add('floating-text', {
   label: 'Floating Text',
   category: 'Studio',
-  content: `<div style="position:absolute;top:50px;left:50px;font-family:'Playfair Display',serif;font-size:43px;color:#ffffff;cursor:move;z-index:10;">Floating Text</div>`,
+  content: `<div style="position:absolute;top:50px;left:50px;font-family:'Playfair Display',serif;font-size:2rem;color:var(--c-text,#ffffff);cursor:move;z-index:10;">Floating Text</div>`,
 });
 
 bm.add('floating-image', {
@@ -576,20 +573,12 @@ bm.add('shopify-products', {
       Shopify products will load here
     </div>`,
 });
-editor.Components.addType('embed-widget', {
-  isComponent: (el) => (el && el.classList && el.classList.contains('custom-widget-block')) ? { type: 'embed-widget' } : false,
-  extend: 'default',
-  model: { defaults: { droppable: false } },
-});
 bm.add('custom-widget', {
   label: 'Embed / Widget',
   category: 'Studio',
-  content: {
-    type: 'embed-widget',
-    attributes: { class: 'custom-widget-block' },
-    style: { position: 'relative', width: '380px', 'max-width': '100%', margin: '20px auto', 'min-height': '160px', 'z-index': '10', color: '#777', 'font-family': "'Inter',sans-serif", 'text-align': 'center', padding: '20px', cursor: 'move' },
-    content: 'Click me, then use the &lt;/&gt; Widget button to paste your embed code',
-  },
+  content: `<div class="custom-widget-block" style="position:absolute;top:80px;left:80px;width:380px;min-height:160px;z-index:10;border:2px dashed #555;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#555;font-family:'Inter',sans-serif;padding:20px;cursor:move;">
+    Click me, then use the &lt;/&gt; Widget button to paste your embed code
+  </div>`,
 });
 
 // ═══════════════════════════════════════════════════════════════
@@ -689,8 +678,7 @@ function canvasRefSize() {
     const f = editor.Canvas.getFrameEl();
     const doc = f && f.contentDocument;
     if ((!dev || /desktop/i.test(String(dev))) && doc && doc.documentElement.clientWidth > 300) {
-      const pr = pageRef[currentPage];
-      return { w: doc.documentElement.clientWidth, h: (pr && pr.h) || f.clientHeight };   // the page can be taller than the editor window
+      return { w: doc.documentElement.clientWidth, h: f.clientHeight };
     }
   } catch (_) { /* fall through */ }
   return pageRef[currentPage] || null;
@@ -998,7 +986,6 @@ async function loadPage(id) {
   editor.UndoManager.clear();
 
   setTimeout(() => {
-    applyDragMode();
     loadingPage = false;
     if (!fromDraft && !newPages.has(id)) dirty.delete(id);
     if (newPages.has(id)) dirty.add(id);
@@ -1366,24 +1353,18 @@ document.getElementById('upload-input').addEventListener('change', (e) => {
 });
 
 // Free-drag mode: drag any element anywhere on the canvas (absolute positioning)
-let freeDrag = false;   // off by default: dragging snaps to the blue guide lines and pushes other items aside (the Free Drag button switches to free placement)
-function applyDragMode() {
-  try { editor.setDragMode(freeDrag ? 'absolute' : ''); } catch (_) { /* editor not ready */ }
-  const b = document.getElementById('btn-freedrag'); if (b) b.classList.toggle('active', freeDrag);
-}
-setTimeout(applyDragMode, 0);
-editor.on('canvas:frame:load', () => setTimeout(applyDragMode, 50));
+let freeDrag = false;
 document.getElementById('btn-freedrag').addEventListener('click', (e) => {
   freeDrag = !freeDrag;
   editor.setDragMode(freeDrag ? 'absolute' : '');
   e.currentTarget.classList.toggle('active', freeDrag);
-  showToast(freeDrag ? 'Free Drag ON — drag anywhere. It snaps to guides & the grid (hold Alt to move freely)' : 'Free Drag OFF — elements snap into layout');
+  showToast(freeDrag ? 'Free Drag ON — drag anywhere. Hold Ctrl to snap to guides & grid' : 'Free Drag OFF — elements snap into layout');
 });
 
 // Quick add: text box / image dropped onto the page, ready to drag
 document.getElementById('btn-add-text').addEventListener('click', () => {
   const w = editor.getWrapper();
-  const c = w.append(`<div style="position:absolute;top:80px;left:80px;font-family:'Playfair Display',serif;font-size:43px;color:#ffffff;z-index:10;">New text</div>`)[0];
+  const c = w.append(`<div style="position:absolute;top:80px;left:80px;font-family:'Playfair Display',serif;font-size:2rem;color:#ffffff;z-index:10;">New text</div>`)[0];
   editor.select(c);
 });
 document.getElementById('btn-add-image').addEventListener('click', () => {
@@ -1426,76 +1407,9 @@ document.getElementById('btn-add-playlist').addEventListener('click', () => {
 
 // ─── Custom HTML/Embed Widget ───
 const isWidgetComp = (c) => !!(c && c.getAttributes && (String(c.getAttributes()['class'] || '').includes('custom-widget-block')));
-// screen position of the pointer (works over both the editor and the canvas), used by the widget resizer
-const ptr = { sx: 0, sy: 0, dsx: 0, dsy: 0, snap: null };
-let snapAt = 0;
-function snapshotAbs() {   // where every floating element is, and its style, BEFORE a drag starts
-  const now = Date.now(); if (now - snapAt < 60) return; snapAt = now;
-  const m = new Map();
-  try {
-    editor.getWrapper().find('*').forEach((c) => {
-      const el = c.getEl && c.getEl(); if (!el || el.nodeType !== 1) return;
-      const cs = el.ownerDocument.defaultView.getComputedStyle(el);
-      if (cs.position !== 'absolute') return;
-      m.set(c, { l: el.offsetLeft - (parseFloat(cs.marginLeft) || 0), t: el.offsetTop - (parseFloat(cs.marginTop) || 0), st: Object.assign({}, c.getStyle()) });
-    });
-  } catch (_) { /* canvas not ready */ }
-  ptr.snap = m;
-}
-function trackPtr(doc, inFrame) {
-  if (!doc || doc.__ptrTracked) return;
-  doc.__ptrTracked = true;
-  // pointer position in PAGE pixels (the canvas' own pixels, unaffected by the editor zoom). Events inside the canvas
-  // already come in page pixels; real events in the editor window are converted. Synthetic copies are ignored.
-  const pos = (e) => {
-    if (inFrame) return [e.clientX, e.clientY];
-    const r = editor.Canvas.getFrameEl().getBoundingClientRect(), z = (editor.Canvas.getZoom() / 100) || 1;
-    return [(e.clientX - r.left) / z, (e.clientY - r.top) / z];
-  };
-  const ok = (e) => inFrame || e.isTrusted;
-  doc.addEventListener('mousemove', (e) => { if (!ok(e)) return; const p = pos(e); ptr.sx = p[0]; ptr.sy = p[1]; }, true);
-  doc.addEventListener('pointermove', (e) => { if (!ok(e)) return; const p = pos(e); ptr.sx = p[0]; ptr.sy = p[1]; }, true);
-  ['mousedown', 'pointerdown'].forEach((ev) => doc.addEventListener(ev, (e) => { if (!ok(e)) return; const p = pos(e); ptr.sx = ptr.dsx = p[0]; ptr.sy = ptr.dsy = p[1]; snapshotAbs(); }, true));
-}
-trackPtr(document, false);
-setInterval(() => { try { trackPtr(editor.Canvas.getDocument(), true); } catch (_) { /* canvas not ready */ } }, 700);
 function makeWidgetResizable(c) {
   if (!isWidgetComp(c)) return;
-  const um = editor.UndoManager;
-  let start = null;
-  c.set('resizable', {
-    tl: 1, tr: 1, bl: 1, br: 1, cl: 1, cr: 1, tc: 1, bc: 1,
-    // our own resize so width, height AND left/top (top/left handles) are all stored, as ONE undo step
-    updateTarget(el, rect, opts) {
-      const handle = String((opts && (opts.selectedHandler || opts.handler)) || '');
-      try {
-        if (!start) {
-          const st = c.getStyle();
-          start = { w: el.offsetWidth, h: el.offsetHeight, l: parseFloat(st.left) || el.offsetLeft, t: parseFloat(st.top) || el.offsetTop, orig: Object.assign({}, st) };
-          // which edges move = where the pointer grabbed the box (the editor's own handle names are unreliable for corners)
-          const fr = editor.Canvas.getFrameEl().getBoundingClientRect(), br = el.getBoundingClientRect(), zz = (editor.Canvas.getZoom() / 100) || 1;
-          const x0 = br.left, x1 = br.right, y0 = br.top, y1 = br.bottom, g = 22 / zz;
-          start.e = { L: ptr.dsx <= x0 + g, R: ptr.dsx >= x1 - g, T: ptr.dsy <= y0 + g, B: ptr.dsy >= y1 - g };
-          um.stop();
-        }
-        // work from the real pointer movement (screen px -> page px), so every handle moves its own edge
-        const dx = ptr.sx - ptr.dsx, dy = ptr.sy - ptr.dsy;
-        const { L, R, T, B } = start.e;
-        const w = Math.max(40, Math.round(start.w + (R ? dx : L ? -dx : 0)));
-        const h = Math.max(40, Math.round(start.h + (B ? dy : T ? -dy : 0)));
-        const patch = { 'min-height': '40px' };
-        if (R || L) patch.width = w + 'px';
-        if (B || T) patch.height = h + 'px';
-        const floating = /^(absolute|fixed)$/.test(el.ownerDocument.defaultView.getComputedStyle(el).position);
-        if (L && floating) patch.left = Math.round(start.l + start.w - w) + 'px';
-        if (T && floating) patch.top = Math.round(start.t + start.h - h) + 'px';
-        c.addStyle(patch);
-        if (opts && opts.store) { const fin = Object.assign({}, c.getStyle()); c.setStyle(start.orig); um.start(); c.setStyle(fin); start = null; }
-      } catch (err) { start = null; um.start(); }
-    },
-  });
-  // Behaves like every other element (text, picture): Free Drag toggle decides how it moves
-  c.set({ draggable: true });
+  c.set('resizable', { tl: 1, tr: 1, bl: 1, br: 1, cl: 1, cr: 1, tc: 1, bc: 1 });
 }
 editor.on('component:add', makeWidgetResizable);
 editor.on('component:selected', makeWidgetResizable);
@@ -1510,42 +1424,25 @@ function injectWidgetEditorCss() {
       tag.id = 'widget-editor-css';
       doc.head.appendChild(tag);
     }
-    tag.textContent = '.custom-widget-block * { pointer-events: none !important; user-select: none !important; } .custom-widget-block { cursor: move !important; display: block !important; overflow: hidden; outline: 1px dashed rgba(255,255,255,.45); outline-offset: -1px; } .custom-widget-block iframe { max-width: 100%; border: 0; } .custom-widget-block iframe { width: calc(100% + 24px) !important; max-width: none !important; } .custom-widget-block > iframe { height: 100%; } .custom-widget-block > div:only-child { height: 100%; } .custom-widget-block[data-scroll-h] { overflow-y: auto !important; overflow-x: hidden !important; } .custom-widget-block[data-scroll-h] iframe { height: var(--eh, 1500px) !important; } .custom-widget-block * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.4) transparent; } .custom-widget-block *::-webkit-scrollbar { width: 8px; height: 8px; } .custom-widget-block *::-webkit-scrollbar-track { background: transparent; } .custom-widget-block *::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.14)); border-radius: 999px; border: 1px solid rgba(255,255,255,.38); }';
+    tag.textContent = '.custom-widget-block * { pointer-events: none !important; user-select: none !important; } .custom-widget-block { cursor: move !important; }';
   } catch (_) {}
 }
 editor.on('canvas:frame:load', injectWidgetEditorCss);
 setInterval(injectWidgetEditorCss, 1500);
 
-// Put embed code into a widget block: children are removed and the code lives in `content`,
-// so it survives moving, re-rendering, saving and reloading.
-function setWidgetCode(c, code) {
-  c.components().reset();
-  c.set('content', code);
-  c.addStyle({ border: 'none', padding: '0', display: 'block', 'text-align': 'left' });
-  const el = c.getEl();
-  if (el) el.innerHTML = code;
-  makeWidgetResizable(c);
-  injectWidgetEditorCss();
-  // give the box a real height (from the embed itself) so the embed fills it and resizes with it
-  const f = el && el.querySelector('iframe');
-  const hAttr = f ? parseInt(f.getAttribute('height'), 10) : 0;
-  if (!c.getStyle().height || /paste/.test(el ? el.textContent : '')) c.addStyle({ height: Math.max(160, hAttr || (el ? el.scrollHeight : 0) || 300) + 'px' });
-  markDirty(currentPage);
-}
-function getWidgetCode(c) {
-  const ct = c.get('content');
-  if (ct && !/paste your embed code/i.test(ct)) return ct;
-  const el = c.getEl();
-  const cur = el ? el.innerHTML.trim() : '';
-  return /paste your embed code/i.test(cur) ? '' : cur;
-}
 document.getElementById('btn-add-widget').addEventListener('click', () => {
   // A widget block is selected (e.g. dragged in from Studio > Embed / Widget): fill / replace its code
   const sel = editor.getSelected();
   if (isWidgetComp(sel)) {
-    const newCode = prompt('Paste your embed/widget HTML or iframe code:', getWidgetCode(sel));
+    const cur = sel.getEl() ? sel.getEl().innerHTML.trim() : '';
+    const placeholder = /paste your embed code/i.test(cur) ? '' : cur;
+    const newCode = prompt('Paste your embed/widget HTML or iframe code:', placeholder);
     if (!newCode || !newCode.trim()) return;
-    setWidgetCode(sel, newCode);
+    sel.components(newCode);
+    sel.addStyle({ border: 'none', padding: '0', display: 'block' });
+    makeWidgetResizable(sel);
+    injectWidgetEditorCss();
+    markDirty(currentPage);
     showToast('Widget updated');
     return;
   }
@@ -1553,14 +1450,18 @@ document.getElementById('btn-add-widget').addEventListener('click', () => {
   if (!code || !code.trim()) return;
   // Wrap in a container so GrapesJS treats it as one draggable block
   const c = editor.getWrapper().append({
-    type: 'embed-widget',
+    type: 'default',
     content: code,
     attributes: { class: 'custom-widget-block' },
-    style: { position: 'relative', width: '380px', 'max-width': '100%', margin: '20px auto', 'min-height': '160px', 'z-index': '10' },
+    style: { position: 'absolute', top: '80px', left: '80px', width: '380px', 'min-height': '160px', 'z-index': '10' },
   })[0];
   if (c) {
-    setWidgetCode(c, code);
+    const el = c.getEl();
+    if (el) el.innerHTML = code;
+    makeWidgetResizable(c);
     editor.select(c);
+    injectWidgetEditorCss();
+    markDirty(currentPage);
     showToast('Widget added: drag it anywhere, resize it by its corners');
   }
 });
@@ -1949,7 +1850,7 @@ function setupTextToolbars() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// SNAPPING — always on while dragging in Free Drag mode; hold Alt to move freely
+// SNAPPING — hold Ctrl while dragging in Free Drag mode (like Photoshop)
 // Snaps edges/centers to the page, to other elements and to a 10px grid,
 // and shows red guide lines.
 // ═══════════════════════════════════════════════════════════════
@@ -1997,9 +1898,10 @@ function setupSnapping() {
     return best;
   };
 
-  // Work out (and apply) the snap for one component; `draw` shows the red guide lines
-  const applySnap = (comp, draw) => {
-    const el = comp && comp.getEl();
+  const onMove = (e) => {
+    if (!dragging) return;
+    if (!(e.ctrlKey || e.metaKey)) { clearGuides(); return; }
+    const el = dragging.getEl();
     if (!el) return;
     const doc = el.ownerDocument;
     const r = el.getBoundingClientRect();
@@ -2026,198 +1928,28 @@ function setupSnapping() {
 
     clearGuides();
     if (sx || sy) {
-      const st = comp.getStyle();
+      const st = dragging.getStyle();
       const left = parseFloat(st.left) || 0;
       const top = parseFloat(st.top) || 0;
       const patch = {};
       if (sx && sx.delta) patch.left = `${Math.round(left + sx.delta)}px`;
       if (sy && sy.delta) patch.top = `${Math.round(top + sy.delta)}px`;
-      if (Object.keys(patch).length) comp.addStyle(patch);
-      if (draw) { if (sx) drawGuide('x', sx.line); if (sy) drawGuide('y', sy.line); }
+      if (Object.keys(patch).length) dragging.addStyle(patch);
+      if (sx) drawGuide('x', sx.line);
+      if (sy) drawGuide('y', sy.line);
     }
   };
-
-  let lastAlt = false;
-  let drag = null;   // { comp, base:{l,t}, p0:{x,y}, touched:Map(component -> style before) }
-  const zoomF = () => (editor.Canvas.getZoom() / 100) || 1;
-
-  // Floating elements get plain pixel left/top (some pages use %, which broke the maths and made things jump)
-  const toPx = (comp) => {
-    const el = comp.getEl(); if (!el) return null;
-    const cs = el.ownerDocument.defaultView.getComputedStyle(el);
-    if (cs.position !== 'absolute') return null;
-    const l = el.offsetLeft - (parseFloat(cs.marginLeft) || 0), t = el.offsetTop - (parseFloat(cs.marginTop) || 0);
-    const patch = { left: Math.round(l) + 'px', top: Math.round(t) + 'px' };
-    const st = comp.getStyle();
-    if (st.right && st.right !== 'auto') patch.right = 'auto';
-    if (st.bottom && st.bottom !== 'auto') patch.bottom = 'auto';
-    comp.addStyle(patch);
-    return { l, t };
-  };
-  // The editor's own drag maths is off when the canvas is zoomed (things ran away from the pointer): place the
-  // element from the real pointer movement instead.
-  const place = (d) => {
-    if (!d || !d.base) return;
-    const win = d.comp.getEl().ownerDocument.defaultView;
-    d.comp.addStyle({ left: Math.round(d.base.l + (ptr.sx - d.p0.x) + (win.scrollX - d.p0.scx)) + 'px', top: Math.round(d.base.t + (ptr.sy - d.p0.y) + (win.scrollY - d.p0.scy)) + 'px' });
-  };
-
-  // If the dropped element sits on top of another floating element, that one moves away (smallest way out) and
-  // snaps next to it; anything it then bumps into is pushed on in turn.
-  const resolveOverlaps = (comp, touch) => {
-    const el = comp.getEl();
-    if (!el) return;
-    const GAP = 10;
-    const dd = el.ownerDocument;
-    const area = dd.documentElement.clientWidth * Math.max(dd.documentElement.scrollHeight, dd.defaultView.innerHeight);   // the whole page
-    const moved = new Set([comp]), queue = [comp];
-    let guard = 0;
-    while (queue.length && guard++ < 30) {
-      const a = queue.shift(), ae = a.getEl(); if (!ae) continue;
-      const ar = ae.getBoundingClientRect();
-      editor.getWrapper().find('*').forEach((sib) => {      // every floating item on the page, wherever it sits in the tree
-        if (moved.has(sib)) return;
-        const se = sib.getEl();
-        if (!se || se.nodeType !== 1 || se.tagName === 'STYLE' || se.tagName === 'SCRIPT' || se === ae || se.contains(ae) || ae.contains(se)) return;
-        const cs = se.ownerDocument.defaultView.getComputedStyle(se);
-        if (cs.position !== 'absolute') return;               // only floating siblings are pushed; flow items re-flow by themselves
-        const sr = se.getBoundingClientRect();
-        if (sr.width < 8 || sr.height < 8 || sr.width * sr.height > 0.7 * area) return;   // ignore backgrounds
-        const ox = Math.min(ar.right, sr.right) - Math.max(ar.left, sr.left);
-        const oy = Math.min(ar.bottom, sr.bottom) - Math.max(ar.top, sr.top);
-        if (ox < 6 || oy < 6) return;
-        touch(sib);
-        // the shortest way out: move it fully clear of the dropped element, down / up / right / left (+ a small gap)
-        const ways = [
-          { axis: 'y', d: ar.bottom + GAP - sr.top },     // down
-          { axis: 'y', d: -(sr.bottom - (ar.top - GAP)) }, // up
-          { axis: 'x', d: ar.right + GAP - sr.left },      // right
-          { axis: 'x', d: -(sr.right - (ar.left - GAP)) }  // left
-        ].sort((p, q) => Math.abs(p.d) - Math.abs(q.d));
-        const w = ways[0], patch = {};
-        const ml = parseFloat(cs.marginLeft) || 0, mt = parseFloat(cs.marginTop) || 0;
-        patch.left = Math.max(0, Math.round(se.offsetLeft - ml + (w.axis === 'x' ? w.d : 0))) + 'px';
-        patch.top = Math.max(0, Math.round(se.offsetTop - mt + (w.axis === 'y' ? w.d : 0))) + 'px';
-        const st = sib.getStyle();
-        if (st.right && st.right !== 'auto') patch.right = 'auto';
-        if (st.bottom && st.bottom !== 'auto') patch.bottom = 'auto';
-        sib.addStyle(patch);
-        moved.add(sib); queue.push(sib);
-      });
-    }
-  };
-
-  // The page grows with its content: drag something below the bottom and the page (and its section) continues.
-  const growPage = (touch, onlyComp) => {
-    try {
-      const doc = editor.Canvas.getDocument(); if (!doc || !doc.body) return;
-      const win = doc.defaultView;
-      const DEF_H = 808;
-      const r0 = pageRef[currentPage] || null, curH = (r0 && r0.h) || DEF_H;
-      let bottom = 0;
-      if (onlyComp) {                       // while dragging: just the dragged element (cheap)
-        const el = onlyComp.getEl(); if (!el) return;
-        bottom = el.getBoundingClientRect().bottom + win.scrollY;
-      } else {                              // otherwise: everything on the page, except the sections that merely fill the page
-        const wrapEl = editor.getWrapper().getEl();
-        Array.prototype.forEach.call(doc.body.querySelectorAll('*'), (e) => {
-          if (e === wrapEl || e.parentElement === doc.body || /^gjs-/.test(e.id) || e.closest('#snap-guides') || /^(STYLE|SCRIPT|LINK|HEAD|META)$/.test(e.tagName)) return;   // editor furniture
-          if (e.tagName === 'SECTION' && e.parentElement === wrapEl) return;      // the page's own sections follow the page (their content is measured instead)
-          const r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
-          bottom = Math.max(bottom, r.bottom + win.scrollY);
-        });
-      }
-      if (bottom <= curH - 24) return;
-      const newH = Math.ceil(bottom + 120);
-      pageRef[currentPage] = { w: (r0 && r0.w) || doc.documentElement.clientWidth, h: newH };
-      editor.getWrapper().components().forEach((comp) => {      // stretch the page's own section(s)
-        const el = comp.getEl(); if (!el || String(comp.get('tagName')).toLowerCase() !== 'section') return;
-        const top = el.offsetTop, hh = el.offsetHeight;
-        if (hh >= curH - top - 8) {
-          if (touch) touch(comp);
-          const patch = { height: Math.max(hh, newH - top) + 'px' };
-          const st = comp.getStyle();
-          if (st['min-height'] && /px$/.test(st['min-height'])) patch['min-height'] = patch.height;
-          comp.addStyle(patch);
-        }
-      });
-    } catch (_) { /* canvas not ready */ }
-  };
-  window.__growPage = growPage;
-
-  let raf = 0;
-  const onMove = (e) => { lastAlt = !!e.altKey; };
-  // one frame of the drag: scroll the canvas when the pointer is near its top/bottom edge, place, grow the page, snap
-  const tick = () => {
-    raf = 0;
-    if (!drag) return;
-    try {
-      const win = editor.Canvas.getDocument().defaultView;
-      const vh = win.innerHeight, edge = 60;
-      if (!lastAlt || true) {
-        if (ptr.sy > vh - edge) win.scrollBy(0, Math.min(12, 1 + (ptr.sy - (vh - edge)) * 0.14));
-        else if (ptr.sy < edge && win.scrollY > 0) win.scrollBy(0, -Math.min(12, 1 + (edge - ptr.sy) * 0.14));
-      }
-      place(drag);
-      growPage((c) => { if (!drag.touched.has(c)) drag.touched.set(c, Object.assign({}, c.getStyle())); }, drag.comp);
-      if (lastAlt) clearGuides(); else applySnap(drag.comp, true);
-    } catch (_) { /* ignore */ }
-    raf = requestAnimationFrame(tick);
-  };
-  const listen = (on) => [document, editor.Canvas.getDocument()].forEach((d) => { if (d) d[on ? 'addEventListener' : 'removeEventListener']('mousemove', onMove, true); });
 
   editor.on('dmode:start', (opts) => {
-    const comp = opts && opts.target;
-    if (!comp) return;
-    lastAlt = false;
-    try { editor.UndoManager.stop(); } catch (_) { /* ignore */ }
-    const touched = new Map();
-    const sn = ptr.snap && ptr.snap.get(comp);
-    touched.set(comp, sn ? sn.st : Object.assign({}, comp.getStyle()));
-    let base = null;
-    try {
-      if (sn) {   // start from where the element really was (before the editor moved it), as plain pixels
-        base = { l: sn.l, t: sn.t };
-        const patch = { left: Math.round(sn.l) + 'px', top: Math.round(sn.t) + 'px' }, st = comp.getStyle();
-        if (st.right && st.right !== 'auto') patch.right = 'auto';
-        if (st.bottom && st.bottom !== 'auto') patch.bottom = 'auto';
-        comp.addStyle(patch);
-      } else base = toPx(comp);
-    } catch (_) { base = null; }
-    const w0 = comp.getEl().ownerDocument.defaultView;
-    drag = { comp, base, p0: { x: ptr.sx, y: ptr.sy, scx: w0.scrollX, scy: w0.scrollY }, touched };
-    listen(true);
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(tick);
+    dragging = opts && opts.target;
+    const doc = editor.Canvas.getDocument();
+    if (doc) doc.addEventListener('mousemove', onMove);
   });
   editor.on('dmode:end', () => {
-    const d = drag;
-    drag = null;
-    listen(false);
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    const doc = editor.Canvas.getDocument();
+    if (doc) doc.removeEventListener('mousemove', onMove);
+    dragging = null;
     clearGuides();
-    // The editor writes its own final left/top when you let go, so place / snap / push once more right after that.
-    setTimeout(() => {
-      try {
-        if (d && d.base) {
-          place(d);
-          growPage((c) => { if (!d.touched.has(c)) d.touched.set(c, Object.assign({}, c.getStyle())); }, d.comp);
-          if (!lastAlt) {
-            applySnap(d.comp, false);
-            resolveOverlaps(d.comp, (c) => { if (!d.touched.has(c)) d.touched.set(c, Object.assign({}, c.getStyle())); });
-          }
-        }
-      } catch (_) { /* element gone */ }
-      clearGuides();
-      // the whole drag (move + snap + pushed items) is ONE undo step: a single Ctrl+Z puts everything back
-      try {
-        const um = editor.UndoManager, fins = [];
-        if (d) d.touched.forEach((before, c) => fins.push([c, before, Object.assign({}, c.getStyle())]));
-        fins.forEach((f) => f[0].setStyle(f[1]));
-        um.start();
-        fins.forEach((f) => f[0].setStyle(f[2]));
-      } catch (_) { editor.UndoManager.start(); }
-    }, 40);
   });
 }
 
@@ -2442,26 +2174,17 @@ function ensureExtraTools(c) {
     const tb = c.get('toolbar') || [];
     if (tb.some((t) => t.id === 'q-widget-code')) return;
     c.set('toolbar', [{
-      id: 'q-widget-scroll',
-      label: '<span class="tb-fmt" style="font-size:11px">Scroll</span>',
-      attributes: { title: 'Let the box scroll (with the glass scrollbar) when the embed is taller than the box' },
-      command: () => {
-        const cur = c.getAttributes()['data-scroll-h'] || '';
-        const v = prompt('How tall is the embedded content, in pixels? Bigger than the box = the box scrolls with the glass scrollbar. Enter 0 to turn scrolling off.', cur || '1500');
-        if (v == null) return;
-        const n = parseInt(v, 10);
-        if (!n || n <= 0) { c.removeAttributes(['data-scroll-h']); c.addStyle({ '--eh': '' }); }
-        else { c.addAttributes({ 'data-scroll-h': String(n) }); c.addStyle({ '--eh': n + 'px' }); }
-        markDirty(currentPage);
-      }
-    }, {
       id: 'q-widget-code',
       label: '<span class="tb-fmt" style="font-size:11px">&lt;/&gt; Code</span>',
       attributes: { title: 'Edit the HTML / Embed code' },
       command: () => {
-        const code = prompt('Edit embed/widget HTML or iframe code:', getWidgetCode(c));
+        const cur = c.get('content') || (c.getEl() ? c.getEl().innerHTML : '');
+        const code = prompt('Edit embed/widget HTML or iframe code:', cur);
         if (code == null) return;
-        setWidgetCode(c, code);
+        c.set('content', code);
+        const el = c.getEl();
+        if (el) el.innerHTML = code;
+        markDirty(currentPage);
       }
     }, ...tb]);
   };
@@ -2926,23 +2649,26 @@ editor.on('component:selected', ensureExtraTools);
 const isTextLike = (c) => !!c && (c.is('text') || c.is('link') || ['h1','h2','h3','h4','h5','h6','p','a','button','span'].includes((c.get('tagName') || '').toLowerCase()));
 function makeTextResizable(c) {
   if (!isTextLike(c) || c === editor.getWrapper()) return;
-  const um = editor.UndoManager;
   let start = null; // set again on every load/select: functions are not saved with the page
-  const apply = (patch) => { const st = Object.assign({}, c.getStyle()); delete st.height; delete st['min-height']; c.setStyle(Object.assign(st, patch)); };
   c.set('resizable', {
-    // The handles only change the WIDTH of the text box. Height follows the text by itself and the text size is
-    // changed with the font size controls (A- / A+ / Size), so width and height are independent.
     tl: 1, tr: 1, bl: 1, br: 1, cl: 1, cr: 1, tc: 0, bc: 0,
     updateTarget(el, rect, opts) {
-      try {
-        if (!start) { start = { orig: Object.assign({}, c.getStyle()) }; um.stop(); }   // the whole drag is ONE undo step
-        const patch = { width: Math.max(20, Math.round(rect.w)) + 'px', 'max-width': 'none' };
-        apply(patch);
-        if (opts && opts.store) {
-          c.setStyle(start.orig); um.start(); apply(patch); start = null;
-          setTimeout(() => { const st2 = Object.assign({}, c.getStyle()); if (st2.height) { um.stop(); delete st2.height; c.setStyle(st2); um.start(); } }, 60);
-        }
-      } catch (err) { start = null; um.start(); }
+      const handle = (opts && (opts.selectedHandler || opts.handler)) || '';
+      const corner = /^(tl|tr|bl|br)$/.test(String(handle));
+      if (!start) {
+        const cs = el.ownerDocument.defaultView.getComputedStyle(el);
+        start = { w: el.getBoundingClientRect().width, fs: parseFloat(cs.fontSize) || 16, ls: parseFloat(cs.letterSpacing) || 0, hasW: !!c.getStyle().width };
+      }
+      if (corner) {
+        const k = Math.max(0.1, rect.w / start.w);
+        const patch = { 'font-size': Math.max(6, Math.round(start.fs * k * 10) / 10) + 'px' };
+        if (start.ls) patch['letter-spacing'] = Math.round(start.ls * k * 10) / 10 + 'px';
+        if (start.hasW) patch.width = Math.round(rect.w) + 'px';
+        c.addStyle(patch);
+      } else {
+        c.addStyle({ width: Math.round(rect.w) + 'px', 'max-width': '100%' });
+      }
+      if (opts && opts.store) start = null;
     },
   });
 }
@@ -2963,77 +2689,6 @@ byId('bi-fsslider').addEventListener('input', (ev) => { byId('bi-fontsize').valu
     c.set('toolbar', [{ id: 'q-img', label: '<span class="tb-fmt" style="font-size:11px">Size\u270E</span>', attributes: { title: 'Text size and width' }, command: () => openImagePanel() }, ...tb]);
   };
 })();
-
-// "Scroll / Align" for text: scrolling text (direction + speed) and left / middle / right alignment
-(function addTextScrollTool() {
-  const prev = ensureExtraTools;
-  ensureExtraTools = function (c) {
-    prev(c);
-    if (!isTextLike(c) || isButtonLike(c)) return;
-    const tb = c.get('toolbar') || [];
-    if (tb.some((t) => t.id === 'q-scroll')) return;
-    c.set('toolbar', [{ id: 'q-scroll', label: '<span class="tb-fmt" style="font-size:11px">Scroll/Align</span>', attributes: { title: 'Scrolling text and text alignment' }, command: () => openTextFxPanel(c) }, ...tb]);
-  };
-})();
-function openTextFxPanel(c) {
-  c = c || editor.getSelected();
-  if (!c) return;
-  let p = document.getElementById('text-fx-panel');
-  const cur = () => p.__c;
-  const el = () => { const x = cur(); return x && x.getEl(); };
-  const touch = () => { markDirty(currentPage); setTimeout(() => { try { InteerMarquee.apply(editor.Canvas.getDocument()); } catch (_) { /* not ready */ } }, 60); };
-  const ensureBox = (x) => { // scrolling / aligning needs a box with a real, fixed width (measured BEFORE the text stops wrapping)
-    const e = x.getEl(); if (!e) return;
-    const w = String(x.getStyle().width || '').trim();
-    if (/^\d+(\.\d+)?(px|%|em|rem|vw|ch)$/.test(w)) return;     // already a usable width
-    const wasScrolling = !!x.getAttributes()['data-marquee'];
-    const px = wasScrolling ? Math.min(e.offsetWidth, 520) : e.offsetWidth;    // a scrolling box would measure as wide as its whole line
-    if (!x.get('mqOrigWidth')) x.set('mqOrigWidth', w || '__none__');   // remembered, so turning scrolling off puts the box back as it was
-    x.addStyle({ width: Math.max(80, Math.round(px)) + 'px' });
-  };
-  const sync = () => {
-    const x = cur(); if (!x) return;
-    const at = x.getAttributes(), dir = at['data-marquee'] || '';
-    p.querySelector('#tfx-on').checked = !!dir;
-    p.querySelector('#tfx-opts').style.display = dir ? 'block' : 'none';
-    p.querySelectorAll('[data-d]').forEach((b) => b.classList.toggle('on', b.dataset.d === (dir || 'left')));
-    p.querySelector('#tfx-sp').value = parseFloat(at['data-marquee-speed']) || 80;
-    const al = x.getStyle()['text-align'] || '';
-    p.querySelectorAll('[data-a]').forEach((b) => b.classList.toggle('on', b.dataset.a === al));
-  };
-  const setDir = (d) => { const x = cur(); ensureBox(x); x.addAttributes({ 'data-marquee': d, 'data-marquee-speed': String(p.querySelector('#tfx-sp').value) }); sync(); touch(); };
-  if (!p) {
-    p = document.createElement('div');
-    p.id = 'text-fx-panel';
-    p.style.cssText = 'position:fixed;top:120px;right:330px;z-index:99999;background:#1a1a1a;border:1px solid #444;border-radius:8px;padding:12px 14px;color:#ddd;font:12px Inter,sans-serif;width:240px;box-shadow:0 8px 30px rgba(0,0,0,.55);';
-    p.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>Text: scroll &amp; align</b><span id="tfx-x" style="cursor:pointer;padding:0 4px">\u2715</span></div>' +
-      '<div style="margin-bottom:4px;opacity:.7">Alignment</div>' +
-      '<div style="display:flex;gap:4px;margin-bottom:12px"><button type="button" data-a="left">Left</button><button type="button" data-a="center">Middle</button><button type="button" data-a="right">Right</button></div>' +
-      '<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="tfx-on"> Scroll the text sideways</label>' +
-      '<div id="tfx-opts" style="display:none;margin-top:8px"><div style="margin-bottom:4px;opacity:.7">Direction</div>' +
-      '<div style="display:flex;gap:4px;margin-bottom:8px"><button type="button" data-d="left">\u2190 Left</button><button type="button" data-d="right">Right \u2192</button></div>' +
-      '<div style="margin-bottom:2px;opacity:.7">Speed</div><input type="range" id="tfx-sp" min="20" max="400" step="10" value="80" style="width:100%"></div>';
-    document.body.appendChild(p);
-    p.querySelector('#tfx-x').addEventListener('click', () => { p.style.display = 'none'; });
-    p.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => { const x = cur(); ensureBox(x); x.addStyle({ 'text-align': b.dataset.a }); sync(); touch(); }));
-    p.querySelector('#tfx-on').addEventListener('change', (ev) => {
-      const x = cur();
-      if (ev.target.checked) setDir((x.getAttributes()['data-marquee']) || 'left');
-      else {
-        x.removeAttributes(['data-marquee', 'data-marquee-speed']);
-        const e = x.getEl(); if (e) InteerMarquee.clear(e);
-        const o = x.get('mqOrigWidth');   // give the box its old width back (e.g. "fits the text"), so the text does not spill out of it
-        if (o) { if (o === '__none__') { const st = Object.assign({}, x.getStyle()); delete st.width; x.setStyle(st); } else x.addStyle({ width: o }); x.set('mqOrigWidth', null); }
-        sync(); touch();
-      }
-    });
-    p.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => setDir(b.dataset.d)));
-    p.querySelector('#tfx-sp').addEventListener('input', () => { const x = cur(); const d = x.getAttributes()['data-marquee']; if (d) setDir(d); });
-  }
-  p.__c = c;
-  sync();
-  p.style.display = 'block';
-}
 editor.on('component:add', ensureExtraTools);
 editor.on('component:selected', ensureExtraTools);
 
@@ -3771,125 +3426,3 @@ editor.on('update', devSchedule);
 
 // mouse wheel over the tabs scrolls them sideways (the Save button stays put)
 (function () { const l = document.querySelector('.top-bar-left'); if (l) l.addEventListener('wheel', (e) => { if (l.scrollWidth > l.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { l.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); })();
-
-// ═══════════════════════════════════════════════════════════════
-// FIXED DESKTOP STAGE — the Desktop canvas is always the same size (the page's saved stage, or 1275x808)
-// and is zoomed to fit the editor window, exactly like the live site scales its stage. Resizing the browser
-// window therefore never re-flows the layout you are editing.
-// ═══════════════════════════════════════════════════════════════
-(function fixedDesktopStage() {
-  const DEF_W = 1275, DEF_H = 808;
-  let lastKey = '', placeTries = 0;
-  function fit() {
-    try {
-      const cv = editor.Canvas.getElement();
-      if (!cv || !cv.clientWidth) return;
-      const dev = (editor.getDevice && editor.getDevice()) || 'Desktop';
-      if (!/desktop/i.test(String(dev))) { if (lastKey !== 'dev') { editor.Canvas.setZoom(100); lastKey = 'dev'; } return; }
-      const r = (typeof pageRef !== 'undefined' && pageRef[currentPage]) || null;
-      const W = (r && r.w) || DEF_W, H = (r && r.h) || DEF_H;
-      const Hb = Math.round(W * DEF_H / DEF_W);   // the editor window always shows one normal screen; the page itself can be any height and scrolls inside it (so the zoom never jumps while the page grows)
-      const key = [currentPage, W, Hb, cv.clientWidth, cv.clientHeight].join('|');
-      if (key === lastKey) { if (placeTries < 8) { placeTries++; place(cv); } return; }
-      lastKey = key; placeTries = 0;
-      const z = Math.max(20, Math.min(200, Math.min((cv.clientWidth - 6) / W, (cv.clientHeight - 6) / Hb) * 100));
-      const frame = editor.Canvas.getFrame();
-      frame.set({ width: W + 'px', height: Math.max(Hb, Math.round((cv.clientHeight - 6) / (z / 100))) + 'px' });
-      editor.Canvas.setZoom(z);
-      setTimeout(() => place(cv), 60);
-    } catch (_) { /* editor not ready yet */ }
-  }
-  // the zoom scales around the middle of the frame: move it so the whole stage sits inside the canvas
-  function place(cv) {
-    try {
-      const fe = editor.Canvas.getFrameEl();
-      if (!fe) return;
-      const cr = cv.getBoundingClientRect(), r0 = fe.getBoundingClientRect(), c0 = editor.Canvas.getCoords();
-      const tx0 = cr.left + Math.max(3, (cr.width - r0.width) / 2), ty0 = cr.top + 3;
-      if (Math.abs(r0.left - tx0) <= 2 && Math.abs(r0.top - ty0) <= 2) return;   // already in place
-      editor.Canvas.setCoords(c0.x + 100, c0.y + 100);
-      const r1 = fe.getBoundingClientRect();
-      const kx = (r1.left - r0.left) / 100 || 1, ky = (r1.top - r0.top) / 100 || 1;
-      const tx = cr.left + Math.max(3, (cr.width - r0.width) / 2), ty = cr.top + 3;
-      editor.Canvas.setCoords(c0.x + (tx - r0.left) / kx, c0.y + (ty - r0.top) / ky);
-    } catch (_) { /* ignore */ }
-  }
-  setInterval(fit, 400);
-  window.addEventListener('resize', fit);
-  editor.on('change:device', () => { lastKey = ''; setTimeout(fit, 80); });
-})();
-// ═══════════════════════════════════════════════════════════════
-// KEEP THE LOOK WHEN MOVED — dragging text into another block used to change its inherited font size / colour.
-// ═══════════════════════════════════════════════════════════════
-(function keepLookOnMove() {
-  const PROPS = ['font-size', 'font-weight', 'letter-spacing', 'line-height', 'color', 'text-transform', 'text-align', 'font-family'];
-  let rec = null;
-  const read = (el) => { const cs = el.ownerDocument.defaultView.getComputedStyle(el); const v = {}; PROPS.forEach((p) => { v[p] = cs.getPropertyValue(p); }); return v; };
-  editor.on('component:drag:start', (ev) => {
-    try { const c = (ev && ev.target) || editor.getSelected(); const el = c && c.getEl && c.getEl(); rec = el ? { c, v: read(el) } : null; } catch (_) { rec = null; }
-  });
-  editor.on('component:drag:end', () => {
-    const r = rec; rec = null;
-    if (!r) return;
-    setTimeout(() => {
-      try {
-        const el = r.c.getEl(); if (!el) return;
-        const now = read(el), patch = {};
-        PROPS.forEach((p) => { if (now[p] !== r.v[p]) patch[p] = r.v[p]; });
-        if (Object.keys(patch).length) { const um = editor.UndoManager; um.stop(); try { r.c.addStyle(patch); } finally { um.start(); } }
-      } catch (_) { /* element gone */ }
-    }, 80);
-  });
-})();
-
-// scrolling text preview inside the editor canvas (same code as the live site: marquee.js)
-setInterval(() => { try { const d = editor.Canvas.getDocument(); if (d && d.body && window.InteerMarquee) InteerMarquee.apply(d); } catch (_) { /* canvas not ready */ } }, 1000);
-
-// After a drag, undo or redo the editor can leave an element half-transparent ("frozen"): clear that.
-(function cleanFrozen() {
-  const clean = () => { try { const d = editor.Canvas.getDocument(); if (d) Array.prototype.forEach.call(d.querySelectorAll('.gjs-freezed'), (e) => e.classList.remove('gjs-freezed')); } catch (_) { /* canvas not ready */ } };
-  ['undo', 'redo', 'component:drag:end', 'sorter:drag:end'].forEach((ev) => editor.on(ev, () => { setTimeout(clean, 0); setTimeout(clean, 150); setTimeout(clean, 500); }));
-  setInterval(() => { if (!document.querySelector('.gjs-dragging, .gjs-sorter-active')) clean(); }, 2000);
-})();
-
-// ═══════════════════════════════════════════════════════════════
-// DRAG MODE PER ELEMENT — works the same on every page (also new ones):
-//  • a floating element (position:absolute/fixed, e.g. most things on the home page) moves freely and snaps to guides + grid
-//  • an element in the page flow (shop page, widgets...) snaps into the layout at the blue guide line and pushes the others aside
-// The Free Drag button still forces free placement for everything.
-// ═══════════════════════════════════════════════════════════════
-(function autoDragMode() {
-  function setMode(c) {
-    try {
-      if (!c || c === editor.getWrapper() || !c.getEl) return;
-      const el = c.getEl(); if (!el) return;
-      const pos = el.ownerDocument.defaultView.getComputedStyle(el).position;
-      c.set({ draggable: true, dmode: (pos === 'absolute' || pos === 'fixed') ? 'absolute' : '' });
-    } catch (_) { /* element not drawn yet */ }
-  }
-  // A floating page-section (position:absolute, covering the whole page) would sit on top of everything placed before it
-  // and swallow the clicks, so those items could not be selected or dragged. Make such sections click-through
-  // (editor only): the things inside them, and the things below them, stay clickable.
-  function clickThrough() {
-    try {
-      const doc = editor.Canvas.getDocument(); if (!doc || !doc.head) return;
-      if (!doc.getElementById('ed-ct-css')) { const st = doc.createElement('style'); st.id = 'ed-ct-css'; st.textContent = '.ed-clickthrough{pointer-events:none!important}.ed-clickthrough *{pointer-events:auto}'; doc.head.appendChild(st); }
-      editor.getWrapper().components().forEach((c) => {
-        const el = c.getEl(); if (!el || el.nodeType !== 1) return;
-        const floating = String(c.get('tagName')).toLowerCase() === 'section' && el.ownerDocument.defaultView.getComputedStyle(el).position === 'absolute';
-        el.classList.toggle('ed-clickthrough', floating);
-      });
-    } catch (_) { /* canvas not ready */ }
-  }
-  setInterval(clickThrough, 800);
-  editor.on('canvas:frame:load', () => setTimeout(clickThrough, 100));
-  editor.on('component:selected', setMode);
-  editor.on('component:mount', setMode);
-  editor.on('component:drag:start', (ev) => setMode((ev && ev.target) || editor.getSelected()));
-})();
-
-// the page also grows when an element is added or resized below its bottom edge
-(function growOnEdit() {
-  let t = null;
-  editor.on('update', () => { clearTimeout(t); t = setTimeout(() => { try { if (window.__growPage) window.__growPage(); } catch (_) { /* ignore */ } }, 600); });
-})();
