@@ -119,10 +119,39 @@
   function varPick(sel, d) {
     try {
       var name = sel.getAttribute('name') || '';
-      if (!/colou?r/i.test(name)) return;
       var fe = d.defaultView.frameElement, wr = fe && fe.closest && fe.closest('[data-product-key]');
       var key = wr && wr.getAttribute('data-product-key');
-      if (key && galReg[key]) galReg[key](sel.value);
+      if (/colou?r/i.test(name) && key && galReg[key]) galReg[key](sel.value);
+      if (key) variantPriceUpdate(d, wr, key);
+    } catch (e) { /* ignore */ }
+  }
+  function variantPriceUpdate(d, wr, key) {
+    try {
+      var win = d.defaultView && d.defaultView.parent ? d.defaultView.parent : d.defaultView;
+      var cache = win.__ishCache && win.__ishCache.p;
+      if (!cache) return;
+      cache.then(function (map) {
+        var node = map[key];
+        if (!node || !node.variants || !node.variants.nodes) return;
+        var chosen = {};
+        Array.prototype.forEach.call(d.querySelectorAll('select'), function (s) {
+          var n = s.getAttribute('name');
+          if (n) chosen[n] = s.value;
+        });
+        var match = null, best = -1;
+        node.variants.nodes.forEach(function (v) {
+          var hits = 0, bad = false;
+          (v.selectedOptions || []).forEach(function (o) {
+            if (chosen[o.name] === undefined) return;
+            if (chosen[o.name] === o.value) hits++; else bad = true;
+          });
+          if (!bad && hits > best) { best = hits; match = v; }
+        });
+        if (match && match.price) {
+          var priceEl = wr.querySelector('.pg-price');
+          if (priceEl) priceEl.textContent = money(match.price.amount, match.price.currencyCode);
+        }
+      });
     } catch (e) { /* ignore */ }
   }
   function enhanceSelects(d) {
@@ -499,7 +528,7 @@
     var token = String(settings.shopify_storefront_token).trim();
     var nums = keys.filter(function (k) { return /^\d+$/.test(k); });
     var hs = keys.filter(function (k) { return !/^\d+$/.test(k); });
-    var frag = 'fragment F on Product{id title handle description availableForSale productType tags createdAt featuredImage{url} images(first:12){nodes{url}} priceRange{minVariantPrice{amount currencyCode} maxVariantPrice{amount}} compareAtPriceRange{minVariantPrice{amount}} options{name values} variants(first:100){nodes{selectedOptions{name value} image{url}}}}';
+    var frag = 'fragment F on Product{id title handle description availableForSale productType tags createdAt featuredImage{url} images(first:12){nodes{url}} priceRange{minVariantPrice{amount currencyCode} maxVariantPrice{amount}} compareAtPriceRange{minVariantPrice{amount}} options{name values} variants(first:100){nodes{selectedOptions{name value} image{url} price{amount currencyCode}}}}';
     var q = 'query{' + (nums.length ? 'nodes(ids:[' + nums.map(function (n) { return '"gid://shopify/Product/' + n + '"'; }).join(',') + ']){... on Product{...F}}' : '') +
       hs.map(function (h, i) { return ' h' + i + ':productByHandle(handle:"' + h.replace(/"/g, '') + '"){...F}'; }).join('') + '}' + frag;
     var p = win.fetch('https://' + domain + '/api/' + SHOP_API + '/graphql.json', {
