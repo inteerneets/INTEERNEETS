@@ -363,6 +363,11 @@
     var v = (settings.product_custom_images || {})[key];
     return (Array.isArray(v) ? v : (v ? [v] : [])).filter(Boolean);
   }
+  // Your own pictures for ONE colour of a product (shown when a visitor picks that colour)
+  function colorImgs(settings, key, color) {
+    var v = (((settings.product_color_images || {})[key]) || {})[color];
+    return (Array.isArray(v) ? v : (v ? [v] : [])).filter(Boolean);
+  }
   // Your own description wins over Shopify's
   function descFor(settings, key, node) {
     var d = (settings.product_descriptions || {})[key];
@@ -380,6 +385,9 @@
       '.pg-main{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:' + s.card_bg + ';border-radius:' + px(s.img_radius, 0) + ';}' +
       '.pg-has-thumbs .pg-main{width:calc(100% - 76px);}' +
     '.pg-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}' +
+      '.pg-thumbs:empty{display:none;}' +
+      '.pg-cap{margin-top:8px;color:' + s.desc_color + ';font-family:' + ff(s.desc_font) + ';font-size:14px;font-weight:600;line-height:1.3;}' +
+      '.pg-has-thumbs .pg-cap{width:calc(100% - 76px);}' +
       '.pg-thumbs img{width:66px;height:66px;object-fit:cover;background:' + s.card_bg + ';border-radius:' + px(Math.min(parseFloat(s.img_radius) || 0, 10), 0) + ';cursor:pointer;border:2px solid transparent;opacity:.75;}' +
       '.pg-thumbs img.on{border-color:' + s.side_bar + ';opacity:1;}' +
       '.pg-name{margin:0 0 8px;color:' + s.title_color + ';font-family:' + ff(s.title_font) + ';font-size:' + px((parseFloat(s.title_size) || 15) * 1.8, 27) + ';font-weight:' + s.title_weight + ';text-transform:' + s.title_transform + ';line-height:1.25;}' +
@@ -405,36 +413,57 @@
     if (info) { info.className = 'pg-info'; wrap.appendChild(info); }
 
     if (gal) {
-      var imgs = customImgs(settings, key);
-      var scroll = imgs.length > 1;   // only your own pictures can be scrolled through; Shopify's picture stays single
-      if (!imgs.length && data && data.featuredImage) imgs = [data.featuredImage.url];
-      if (!imgs.length && data) imgs = ((data.images && data.images.nodes) || []).slice(0, 1).map(function (x) { return x.url; });
+      var base = customImgs(settings, key);   // your pictures for every colour
+      var colorOpt = data && (data.options || []).filter(function (o) { return /colou?r/i.test(o.name); })[0];
+      var featured = data && data.featuredImage ? data.featuredImage.url : '';
+      var shopifySet = featured ? [featured] : (data ? ((data.images && data.images.nodes) || []).slice(0, 1).map(function (x) { return x.url; }) : []);
+      var nameOf = function (u) { return ((settings.product_image_names || {})[u]) || ''; };   // names you gave the pictures in the editor
+      var startColor = (extra && extra.previewColor) || (colorOpt && colorOpt.values && colorOpt.values[0]) || '';
+      var startSet = startColor ? colorImgs(settings, key, startColor) : [];
+      var imgs = startSet.length ? startSet : (base.length ? base : shopifySet);
+      var showSet = null, inColor = false;
       if (imgs.length) {
         var stage = doc.createElement('div'); stage.style.cssText = 'position:relative;';
         var main = doc.createElement('img');
         main.className = 'pg-main'; main.src = imgs[0]; main.alt = (data && data.title) || '';
-        stage.appendChild(main); gal.appendChild(stage);
-        if (scroll) {
-          gal.className += ' pg-has-thumbs';   // picture gets a little smaller so the thumbnails fit without scrolling
-          var cur = 0, th = doc.createElement('div'); th.className = 'pg-thumbs';
-          var go = function (n) {
-            cur = (n + imgs.length) % imgs.length; main.src = imgs[cur];
-            Array.prototype.forEach.call(th.children, function (c, i) { c.className = i === cur ? 'on' : ''; });
-          };
-          var sx = null;
-          stage.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
-          stage.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); });
-          imgs.forEach(function (u, i) {
-            var tt = doc.createElement('img'); tt.src = u; tt.alt = ''; if (i === 0) tt.className = 'on';
-            tt.addEventListener('click', function () { go(i); });
-            th.appendChild(tt);
-          });
-          gal.appendChild(th);
-        }
+        var cap = doc.createElement('div'); cap.className = 'pg-cap'; cap.style.display = 'none';
+        stage.appendChild(main); stage.appendChild(cap); gal.appendChild(stage);
+        var cur = 0, th = doc.createElement('div'); th.className = 'pg-thumbs';
+        var capUpdate = function () { var nm = nameOf(imgs[cur]); cap.textContent = nm; cap.style.display = nm ? '' : 'none'; };
+        var go = function (n) {
+          cur = (n + imgs.length) % imgs.length; main.src = imgs[cur];
+          Array.prototype.forEach.call(th.children, function (c, i) { c.className = i === cur ? 'on' : ''; });
+          capUpdate();
+        };
+        // shows one set of pictures (the general ones, one colour's own, or Shopify's); thumbnails only when there are several
+        showSet = function (arr, isColor) {
+          imgs = arr; cur = 0; inColor = !!isColor; main.src = imgs[0];
+          th.innerHTML = '';
+          gal.className = gal.className.replace(/\s*pg-has-thumbs/g, '');   // the picture gets a little smaller so the thumbnails fit without scrolling
+          if (imgs.length > 1) {
+            gal.className += ' pg-has-thumbs';
+            imgs.forEach(function (u, i) {
+              var tt = doc.createElement('img'); tt.src = u; tt.alt = nameOf(u); tt.title = nameOf(u); if (i === 0) tt.className = 'on';
+              tt.addEventListener('click', function () { go(i); });
+              th.appendChild(tt);
+            });
+          }
+          capUpdate();
+        };
+        var sx = null;
+        stage.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+        stage.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (imgs.length > 1 && Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); });
+        gal.appendChild(th);
+        showSet(imgs, !!startSet.length);
       }
-      var hasOwn = customImgs(settings, key).length > 0, own = ((settings.product_variant_images || {})[key]) || {};
-      var featured = data && data.featuredImage ? data.featuredImage.url : '';
+      var hasOwn = base.length > 0, own = ((settings.product_variant_images || {})[key]) || {};
       galReg[key] = function (val) {
+        // 1) this colour has its own pictures: show them (all of them, with thumbnails)
+        var cs = colorImgs(settings, key, val);
+        if (cs.length && showSet) { showSet(cs, true); return; }
+        // 2) coming back from another colour's pictures: the general ones (or Shopify's)
+        if (showSet && inColor) showSet(base.length ? base : shopifySet, false);
+        // 3) otherwise the old behaviour: one picture for that colour
         var url = own[val] || '';
         if (!url && !hasOwn && data && data.variants) {
           var vs = (data.variants.nodes || []).filter(function (v) { return v.image && (v.selectedOptions || []).some(function (o) { return /colou?r/i.test(o.name) && o.value === val; }); });
@@ -906,7 +935,7 @@
       Promise.resolve(fetchShopData(settings, win)).then(function (map) {
         container.innerHTML = '';
         var attr = container.getAttribute('data-shopify-product-page');
-        addProduct(doc, ui, container, productId, settings, opt, { data: map[productId], mode: attr === 'gallery' || attr === 'info' || attr === 'buy' ? attr : 'full' });
+        addProduct(doc, ui, container, productId, settings, opt, { data: map[productId], mode: attr === 'gallery' || attr === 'info' || attr === 'buy' ? attr : 'full', previewColor: opts.previewColor || '' });
         injectFontsSoon(doc, settings);
       });
     });

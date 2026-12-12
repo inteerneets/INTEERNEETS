@@ -77,3 +77,12 @@ npx wrangler deploy                                    # promote to live when re
 - **Heading on phones:** one-line texts (e.g. `+INTEERNEETS SHOP+`) stay on one line on phones (`stackFit` in `index.html`): the font shrinks just enough to fit; texts that were several lines on the big page (paragraphs) wrap as before. A one-line text is recognised by "its whole line fits the box it had on the big page" (not by the box height: the heading box was saved 2 lines high).
 - **Cart button:** a plain red cart icon + number, top right, in the menu row (`#cart-fast` in `index.html`, remembered in `localStorage.ish_cart` so it appears at once; the real Shopify button is hidden). It fades to black while it is over a red page background (Shop, product pages) and back to red elsewhere. Clicking it opens the drawer (`window.__shopUI.openCart()`); the drawer now opens from the RIGHT by default (`cart_side`, Shop panel "Cart opens from").
 - `shopify-shop.js` has `InteerShop.prewarm()` (loads shop data early) and the top-right `cartSideCss()`; ported from the `backup-before-revert-to-4b464fc` tag.
+
+
+## 7. Product pictures: names + separate pictures per colour (2026-12-13)
+
+- **Settings keys** (`content/settings.json`, written by the editor's Save): `product_custom_images[key]` = pictures for every colour (as before); `product_color_images[key][colour]` = pictures of ONE colour; `product_image_names[url]` = the name you typed for a picture.
+- **Editor** (product page tab, under the big picture): chips "Pictures for: All colors | White | Black" choose which set the strip edits (a tick marks colours that have their own pictures); `+ Add images`, drag to reorder, X to remove and the name field under each picture all work on the chosen set. The canvas previews that colour.
+- **Visitors** (`shopify-shop.js`, gallery in `addProduct`): picking a colour shows that colour's own pictures (with thumbnails); a colour without its own pictures shows the general set (or Shopify's picture, as before). A picture's name is shown under the big picture when one was given. Old one-picture-per-colour (Shop panel > Products) still works as a fallback.
+- Also today: picture background transparent by default (`card_bg`), editor product page previews the real description, tiny middle-finger cursor (`images/cursor-middle-finger.png`).
+- **Test-cleanup warning:** never delete `content/page-product-*.json` by pattern after a test; real product page designs are saved there by the live editor. Use `git checkout -- content` only.

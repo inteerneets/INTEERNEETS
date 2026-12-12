@@ -1122,7 +1122,7 @@ byId('pbg-save').addEventListener('click', async () => {
 // SETTINGS
 // ═══════════════════════════════════════════════════════════════
 
-var shopVarImgs = {}, shopStyle = {}, shopCats = [], shopImgs = {}, shopOptsData = {}, shopBadges = {}, shopHidden = {}, shopSiteFonts = [], shopDescs = {};   // Shop panel data (saved inside settings.json)
+var shopVarImgs = {}, shopStyle = {}, shopCats = [], shopImgs = {}, shopOptsData = {}, shopBadges = {}, shopHidden = {}, shopSiteFonts = [], shopDescs = {}, shopColorImgs = {}, shopImgNames = {}, shopEditColor = {};   // Shop panel data (saved inside settings.json)
 
 async function loadSettings() {
   try {
@@ -1151,6 +1151,8 @@ async function loadSettings() {
     shopHidden = Object.assign({}, s.product_hidden || {});
     shopSiteFonts = Array.isArray(s.site_fonts) ? s.site_fonts : [];
     shopDescs = Object.assign({}, s.product_descriptions || {});
+    shopColorImgs = Object.assign({}, s.product_color_images || {});
+    shopImgNames = Object.assign({}, s.product_image_names || {});
     settingsLoaded = true; // only now is it safe to write settings back
     if (typeof shopAfterSettings === 'function') shopAfterSettings();
   } catch (_) {
@@ -1183,6 +1185,8 @@ function collectSettings() {
     product_hidden:           shopHidden,
     site_fonts:               shopFontsAll(),
     product_descriptions:     shopDescs,
+    product_color_images:     shopColorImgs,
+    product_image_names:      shopImgNames,
   };
 }
 
@@ -2715,16 +2719,41 @@ function shopRender(force) {
     if (!force && el.__shopFor === pk && el.querySelector('.shop-card')) return;
     el.__shopFor = pk;
     if (!pk) return;
-    InteerShop.renderProductPage(doc, el, st, pk, { toFilterShadow });
+    InteerShop.renderProductPage(doc, el, st, pk, { toFilterShadow, previewColor: shopEditColor[pk] || '' });
     if (el.getAttribute('data-shopify-product-page') === 'gallery') {
       const addBtn = () => {
         if (el.querySelector('.ed-add-pics')) return;
+        const col = shopEditColor[pk] || '';   // '' = the pictures for every colour, otherwise the pictures of that colour only
         const b = doc.createElement('button');
         b.type = 'button'; b.className = 'ed-add-pics'; b.textContent = '+ Add images';
         b.style.cssText = 'display:block;margin:12px 0 0;padding:10px 16px;background:#000;color:#ff0000;border:2px solid #ff0000;font:700 13px Inter,sans-serif;letter-spacing:.08em;cursor:pointer;';
         b.addEventListener('mousedown', (ev) => ev.stopPropagation());
-        b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); shopAddImages(pk); });
-        const imgsNow = shopImgList(pk);
+        b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); shopAddImages(pk, col); });
+        // colour chips: pick which colour the pictures below belong to
+        const prod = shopProducts.find((x) => x.key === pk);
+        const copt = prod && (prod.options || []).find((o) => /colou?r/i.test(o.name));
+        if (copt && copt.values && copt.values.length) {
+          const row = doc.createElement('div');
+          row.className = 'ed-add-pics';
+          row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px;';
+          const lab = doc.createElement('span');
+          lab.textContent = 'Pictures for:';
+          lab.style.cssText = 'font:700 11px Inter,sans-serif;color:#fff;letter-spacing:.06em;';
+          row.appendChild(lab);
+          const chip = (label, val) => {
+            const c = doc.createElement('button');
+            c.type = 'button'; c.textContent = label;
+            c.title = val ? 'Pictures shown only when a visitor picks ' + val : 'Pictures shown for every colour (unless that colour has its own)';
+            c.style.cssText = 'padding:5px 10px;font:700 11px Inter,sans-serif;cursor:pointer;border:2px solid #000;' + (col === val ? 'background:#fff;color:#000;' : 'background:#000;color:#ff0000;');
+            c.addEventListener('mousedown', (ev) => ev.stopPropagation());
+            c.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); shopEditColor[pk] = val; shopRender(true); });
+            return c;
+          };
+          row.appendChild(chip('All colors', ''));
+          copt.values.forEach((v) => row.appendChild(chip(v + (shopImgList(pk, v).length ? ' \u2713' : ''), v)));
+          el.appendChild(row);
+        }
+        const imgsNow = shopImgList(pk, col);
         if (imgsNow.length) {
           const pt = el.querySelector('.pg-thumbs'); if (pt) pt.style.display = 'none';
           const strip = doc.createElement('div');
@@ -2740,13 +2769,21 @@ function shopRender(force) {
             xb.type = 'button'; xb.textContent = '\u2715'; xb.title = 'Remove this picture';
             xb.style.cssText = 'background:#000;color:#ff0000;border:1px solid #ff0000;font:700 11px Inter,sans-serif;width:20px;height:20px;line-height:1;padding:0;cursor:pointer;';
             xb.addEventListener('mousedown', (ev) => ev.stopPropagation());
-            xb.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const a = shopImgList(pk).slice(); a.splice(i, 1); shopSetImgs(pk, a); shopChanged(); });
+            xb.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const a = shopImgList(pk, col).slice(); a.splice(i, 1); shopSetImgs(pk, a, col); shopChanged(); });
             const im = doc.createElement('img');
             im.src = u; im.draggable = false;
             im.style.cssText = 'width:72px;height:72px;object-fit:cover;background:transparent;border:2px solid ' + (i === 0 ? '#000' : 'transparent') + ';';
-            const lb = doc.createElement('span');
-            lb.textContent = i === 0 ? 'Front' : i === 1 ? 'Back' : '#' + (i + 1);
-            lb.style.cssText = 'font:700 10px Inter,sans-serif;color:#fff;letter-spacing:.06em;';
+            // the name of the picture: click it and type (empty = Front / Back / #3); visitors see it under the big picture
+            const lb = doc.createElement('input');
+            lb.type = 'text'; lb.value = shopImgNames[u] || ''; lb.maxLength = 40; lb.draggable = false;
+            lb.placeholder = i === 0 ? 'Front' : i === 1 ? 'Back' : '#' + (i + 1);
+            lb.title = 'Click to rename this picture';
+            lb.style.cssText = 'width:84px;background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.55);border-radius:0;color:#fff;font:700 10px Inter,sans-serif;letter-spacing:.06em;text-align:center;outline:none;padding:2px 0;';
+            ['mousedown', 'click', 'keydown', 'keyup', 'dragstart'].forEach((t) => lb.addEventListener(t, (ev) => ev.stopPropagation()));
+            lb.addEventListener('focus', () => { cell.draggable = false; });
+            lb.addEventListener('blur', () => { cell.draggable = true; });
+            lb.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') lb.blur(); });
+            lb.addEventListener('change', () => { const v = lb.value.trim(); if (v) shopImgNames[u] = v; else delete shopImgNames[u]; markDirty(currentPage); showToast('Name saved \u2014 click Save to publish'); });
             cell.appendChild(xb); cell.appendChild(im); cell.appendChild(lb);
             cell.addEventListener('mousedown', (ev) => ev.stopPropagation());
             cell.addEventListener('dragstart', (ev) => { dragFrom = i; cell.style.opacity = '.4'; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(i)); } catch (_) {} });
@@ -2756,26 +2793,26 @@ function shopRender(force) {
             cell.addEventListener('drop', (ev) => {
               ev.preventDefault(); ev.stopPropagation(); im.style.outline = '';
               if (dragFrom < 0 || dragFrom === i) return;
-              const a = shopImgList(pk).slice(); const m = a.splice(dragFrom, 1)[0]; a.splice(i, 0, m);
-              dragFrom = -1; shopSetImgs(pk, a); shopChanged();
+              const a = shopImgList(pk, col).slice(); const m = a.splice(dragFrom, 1)[0]; a.splice(i, 0, m);
+              dragFrom = -1; shopSetImgs(pk, a, col); shopChanged();
             });
             strip.appendChild(cell);
           });
           el.appendChild(strip);
         }
         el.appendChild(b);
-        if (shopImgList(pk).length) {
+        if (shopImgList(pk, col).length) {
           const r = doc.createElement('button');
-          r.type = 'button'; r.className = 'ed-add-pics'; r.textContent = "Remove my images (use Shopify's)";
+          r.type = 'button'; r.className = 'ed-add-pics'; r.textContent = col ? 'Remove the ' + col + ' pictures' : "Remove my images (use Shopify's)";
           r.style.cssText = b.style.cssText + 'margin-top:8px;';
           r.addEventListener('mousedown', (ev) => ev.stopPropagation());
-          r.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (!confirm("Remove all your pictures and go back to Shopify's picture?")) return; shopSetImgs(pk, []); shopChanged(); showToast("Back to Shopify's picture - press Save to publish"); });
+          r.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (!confirm(col ? 'Remove all the pictures of ' + col + '?' : "Remove all your pictures and go back to Shopify's picture?")) return; shopSetImgs(pk, [], col); shopChanged(); showToast(col ? 'Removed - press Save to publish' : "Back to Shopify's picture - press Save to publish"); });
           el.appendChild(r);
         }
         const hint = doc.createElement('div');
         hint.className = 'ed-add-pics';
         hint.style.cssText = 'margin-top:10px;font:600 12px/1.5 Inter,sans-serif;color:#fff;opacity:.9;';
-        hint.innerHTML = 'Best size: <b>1200 \u00D7 1200 px</b> (square, minimum 800 \u00D7 800).<br>JPG or PNG, under 2 MB. Use the same size for every picture so they line up.';
+        hint.innerHTML = (col ? 'These pictures show only when a visitor picks <b>' + col + '</b>' + (shopImgList(pk, col).length ? '' : ' (none yet: they see the pictures for all colors)') + '.<br>' : '') + 'Best size: <b>1200 \u00D7 1200 px</b> (square, minimum 800 \u00D7 800).<br>JPG or PNG, under 2 MB. Use the same size for every picture so they line up.';
         el.appendChild(hint);
       };
       [1200, 3000, 6000].forEach((ms) => setTimeout(addBtn, ms));
@@ -2838,7 +2875,7 @@ function shopPageProductKey() {
     switchPage(id);
   };
   const step = (d) => { const a = ids(), i = Math.max(0, a.indexOf(currentPage)); go(a[(i + d + a.length) % a.length]); };
-  byId('ps-pics').addEventListener('click', () => { const k = shopPageProductKey(); if (k) shopAddImages(k); });
+  byId('ps-pics').addEventListener('click', () => { const k = shopPageProductKey(); if (k) shopAddImages(k, shopEditColor[k] || ''); });
   byId('ps-prev').addEventListener('click', () => step(-1));
   byId('ps-next').addEventListener('click', () => step(1));
   byId('ps-sel').addEventListener('change', (e) => go(e.target.value));
@@ -3043,8 +3080,16 @@ function shopRefreshCounts() {
 
 // ── Products tab ──
 // ── Pictures (a list per product: first = main) and description ──
-const shopImgList = (key) => { const v = shopImgs[key]; return (Array.isArray(v) ? v : (v ? [v] : [])).filter(Boolean); };
-function shopSetImgs(key, arr) { if (arr && arr.length) shopImgs[key] = arr; else delete shopImgs[key]; }
+const shopImgList = (key, color) => { const v = color ? ((shopColorImgs[key] || {})[color]) : shopImgs[key]; return (Array.isArray(v) ? v : (v ? [v] : [])).filter(Boolean); };
+function shopSetImgs(key, arr, color) {
+  if (color) {   // the pictures of one colour
+    const m = Object.assign({}, shopColorImgs[key] || {});
+    if (arr && arr.length) m[color] = arr; else delete m[color];
+    if (Object.keys(m).length) shopColorImgs[key] = m; else delete shopColorImgs[key];
+    return;
+  }
+  if (arr && arr.length) shopImgs[key] = arr; else delete shopImgs[key];
+}
 async function shopUploadOne(file) {
   let data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file); });
   data = await shrinkIfBig(file, data);
@@ -3053,19 +3098,19 @@ async function shopUploadOne(file) {
   if (!j.success) throw new Error(j.error || 'upload failed');
   return j.url;
 }
-function shopAddImages(key) {
+function shopAddImages(key, color) {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
   inp.addEventListener('change', async () => {
     const files = Array.from(inp.files || []);
     if (!files.length) return;
     try {
-      const list = shopImgList(key).slice();
+      const list = shopImgList(key, color).slice();
       for (let i = 0; i < files.length; i++) {
         showToast(`Uploading picture ${i + 1} of ${files.length}\u2026`);
         list.push(await shopUploadOne(files[i]));
       }
-      shopSetImgs(key, list);
+      shopSetImgs(key, list, color);
       shopDrawBody(); shopChanged();
       showToast('Pictures added \u2014 click Save to publish');
     } catch (err) { console.error(err); showToast('Upload failed'); }
