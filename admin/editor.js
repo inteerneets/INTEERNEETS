@@ -2686,7 +2686,11 @@ function shopCanvasCss(doc) {
   let tag = doc.getElementById('shop-canvas-css');
   if (!tag) { tag = doc.createElement('style'); tag.id = 'shop-canvas-css'; doc.head.appendChild(tag); }
   // clicks select the block (so it can be moved / resized) instead of pressing shop buttons; use the Shop panel to preview
-  tag.textContent = '[data-shopify-section] .ish-root,[data-shopify-product-page] iframe{pointer-events:none!important}';
+  tag.textContent = '[data-shopify-section] .ish-root,[data-shopify-product-page] iframe{pointer-events:none!important}' +
+    // the product page's text block shows the product's real description (from the Shop panel) while it still holds the "Click here and type..." hint,
+    // exactly what visitors will see; click into it to type your own text instead
+    '[data-product-desc][data-ed-desc]:not(.gjs-rte-active){font-size:0!important;line-height:0!important}' +
+    '[data-product-desc][data-ed-desc]:not(.gjs-rte-active)::before{content:attr(data-ed-desc);display:block;font-size:var(--ed-fs,15px);line-height:var(--ed-lh,1.65);white-space:pre-line}';
 }
 function shopRender(force) {
   if (typeof InteerShop === 'undefined') return;
@@ -2775,6 +2779,17 @@ function shopRender(force) {
         el.appendChild(hint);
       };
       [1200, 3000, 6000].forEach((ms) => setTimeout(addBtn, ms));
+    }
+  });
+  // show the product's description from the Shop panel inside the (still empty) description block
+  const descText = (st.product_descriptions || {})[pk];
+  Array.from(doc.querySelectorAll('[data-product-desc]')).forEach((d) => {
+    d.removeAttribute('data-ed-desc');
+    if (descText && /^\s*Click here and type/i.test(d.textContent)) {
+      const cs = doc.defaultView.getComputedStyle(d);
+      d.style.setProperty('--ed-fs', cs.fontSize);
+      d.style.setProperty('--ed-lh', cs.lineHeight === 'normal' ? '1.65' : cs.lineHeight);
+      d.setAttribute('data-ed-desc', descText);
     }
   });
 }
