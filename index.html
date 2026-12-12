@@ -80,9 +80,10 @@
     #nav a.active { opacity: 1; color: var(--c-highlight); }
 
     /* Pages */
-    /* Nothing of a page may stick out of its stage (a full-page section saved a little wider than the stage used to push the
-       whole page off the screen and make it scroll sideways), and a full-page section is never wider than the page itself */
-    .stage { overflow-x: clip; }
+    /* Nothing of a page may stick out sideways (a full-page section saved a little wider than the page used to push the
+       whole page off the screen). The clip sits on the page section (full width, real height): clipping the stage itself
+       also cut off the clicks of every floating button, because the stage box has no height of its own. */
+    .site-page { overflow-x: clip; }
     .stage > section { max-width: 100% !important; }
     #pages { position: relative; z-index: 5; }
     .site-page { position: relative; min-height: 100vh; }
