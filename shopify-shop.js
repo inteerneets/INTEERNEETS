@@ -194,6 +194,8 @@
   }
   function injectFrameFonts(doc, settings, force) {
     var css = fontFaceCss(settings.site_fonts) + FRAME_CSS;
+    // the live site's own cursor also inside the cart / size picker frames (not in the editor: only index.html sets this flag)
+    try { if (doc.defaultView && doc.defaultView.__siteCursor) css += '*{cursor:url(' + doc.defaultView.location.origin + '/images/cursor-middle-finger.png) 12 5,auto!important;}'; } catch (e) { /* ignore */ }
     try {
       var sm = merged(settings.shopify_style, settings.site_colors), rr = px(sm.toggle_radius, 0);
       // The cart button sits against a screen edge: its flat side touches the edge, the outer corners are rounded

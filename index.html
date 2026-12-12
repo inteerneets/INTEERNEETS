@@ -91,6 +91,9 @@
     a, a *, button, button *, [role="button"], select, label, summary { cursor: pointer; }
     input, textarea { -webkit-user-select: text; user-select: text; cursor: text; }
     img { -webkit-user-drag: none; user-drag: none; }
+    /* Tiny Middle Finger - https://www.cursors-4u.com/cursor/tiny-middle-finger (own copy of the picture, 24x24, tip at 12,5) */
+    * { cursor: url('/images/cursor-middle-finger.png') 12 5, auto !important; }
+    /* End www.Cursors-4U.com Code */
 
 
     /* Glass scrollbar: see glass-scroll.js (used on every page and on the product page) */
@@ -99,6 +102,7 @@
 
   </style>
   <style id="page-fonts"></style>
+  <script>window.__siteCursor = true;</script>
   <script src="/glass-scroll.js?v=20261024f"></script>
 </head>
 <body>
@@ -770,7 +774,7 @@
       if (window.__shopJs) return window.__shopJs;
       window.__shopJs = new Promise(function (res) {
         var s = document.createElement('script');
-        s.src = '/shopify-shop.js?v=20261213a';
+        s.src = '/shopify-shop.js?v=20261213b';
         s.onload = res; s.onerror = res;
         document.head.appendChild(s);
       });
