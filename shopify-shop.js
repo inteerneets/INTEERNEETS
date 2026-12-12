@@ -196,8 +196,12 @@
     var css = fontFaceCss(settings.site_fonts) + FRAME_CSS;
     try {
       var sm = merged(settings.shopify_style, settings.site_colors), rr = px(sm.toggle_radius, 0);
-      // the floating cart button sits flush against the screen edge: no rounded corners on that side
-      css += '.shopify-buy__cart-toggle{border-radius:' + (shopOpts(settings).cart_side === 'right' ? rr + ' 0 0 ' + rr : '0 ' + rr + ' ' + rr + ' 0') + '!important;}';
+      // The cart button sits against a screen edge: its flat side touches the edge, the outer corners are rounded
+      // compact cart button in the menu bar: cart icon + amount side by side
+      css += '.shopify-buy__cart-toggle{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;height:100%!important;box-sizing:border-box!important;padding:0 10px!important;margin:0!important;float:none!important;background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;filter:drop-shadow(0 1px 3px rgba(0,0,0,.65))!important;}' +
+        '.shopify-buy__cart-toggle:hover{background:transparent!important;}' +
+        '.shopify-buy__cart-toggle__count{margin:0!important;padding:0!important;font-size:16px!important;line-height:1!important;}' +
+        '.shopify-buy__icon-cart{width:20px!important;height:20px!important;margin:0!important;}';
     } catch (e) { /* ignore */ }
     Array.prototype.forEach.call(doc.querySelectorAll('iframe'), function (f) {
       try {
@@ -466,7 +470,7 @@
   }
 
   var SHOP_API = '2024-10';
-  var OPT_DEFAULTS = { sidebar: true, search: true, sort: true, wishlist: false, swatches: true, counts: true, hover_image: true, show_price: true, cols: 0, ratio: '1 / 1', fit: 'cover', default_sort: 'featured', new_days: 0, cart_side: 'left', all_label: 'All products', empty_text: 'No products found' };
+  var OPT_DEFAULTS = { sidebar: true, search: true, sort: true, wishlist: false, swatches: true, counts: true, hover_image: true, show_price: true, cols: 0, ratio: '1 / 1', fit: 'cover', default_sort: 'featured', new_days: 0, cart_side: 'right', all_label: 'All products', empty_text: 'No products found' };
   function shopOpts(settings) { return Object.assign({}, OPT_DEFAULTS, (settings && settings.shop_opts) || {}); }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -805,23 +809,24 @@
     section.__ish = { setCat: function (id) { state.cat = id || ''; renderSide(); renderGrid(); } };
   }
 
-  // Cart side: the floating cart button and the cart drawer sit on the left (default) or the right
+  // Cart side: the floating cart button is pinned top-right (default) or top-left, flat side flush against the
+  // screen edge, always visible once something is in the cart; the drawer slides from that same edge, no gap.
   function cartSideCss(doc, settings, opt) {
-    var side = shopOpts(settings).cart_side === 'right' ? 'right' : 'left';
+    var side = shopOpts(settings).cart_side === 'left' ? 'left' : 'right';     // side the DRAWER opens from
     var s = merged(settings.shopify_style, settings.site_colors), rad = px(s.toggle_radius, 0);
     var tag = doc.getElementById('ish-cart-css');
     if (!tag) { tag = doc.createElement('style'); tag.id = 'ish-cart-css'; doc.head.appendChild(tag); }
-    if (side === 'right') {
-      tag.textContent = '@media(max-width:520px){.shopify-buy-frame--cart{max-width:100%!important;transition-duration:.22s!important;will-change:transform;}}';
-      return;
-    }
-    if (opt && opt.toggle) opt.toggle.styles.toggle['border-radius'] = '0 ' + rad + ' ' + rad + ' 0';
+    var mob = '@media(max-width:520px){.shopify-buy-frame--cart{max-width:100%!important;transition-duration:.22s!important;will-change:transform;}}';
+    var from = side === 'right' ? 'right' : 'left', other = side === 'right' ? 'left' : 'right', away = side === 'right' ? '100%' : '-100%';
+    if (opt && opt.toggle) { var tg = opt.toggle.styles.toggle; tg['border-radius'] = 0; tg['background-color'] = 'transparent'; tg[':hover'] = { 'background-color': 'transparent' }; }   // just the cart + number, no box
     tag.textContent =
-      '.shopify-buy-frame--toggle.is-sticky{right:auto!important;left:0!important;top:auto!important;bottom:22px!important;transform:none!important;}' +
-      '.shopify-buy-frame--cart{right:auto!important;left:0!important;transform:translateX(-100%)!important;}' +
-      '.shopify-buy-frame--cart.is-active{transform:translateX(0)!important;}' +
-      '@media(max-width:520px){.shopify-buy-frame--cart{max-width:100%!important;transition-duration:.22s!important;will-change:transform;}}';
+      // the cart button lives in the menu bar, at the far left (with a gap), and is always there: icon + amount
+      '.shopify-buy-frame--toggle.is-sticky{display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;right:22px!important;left:auto!important;top:9px!important;bottom:auto!important;width:78px!important;height:38px!important;margin:0!important;transform:none!important;z-index:110!important;}' +
+      '.shopify-buy-frame--toggle iframe{width:100%!important;height:100%!important;}' +
+      '.shopify-buy-frame--cart{' + from + ':0!important;' + other + ':auto!important;margin:0!important;border:0!important;transform:translateX(' + away + ')!important;}' +
+      '.shopify-buy-frame--cart.is-active{transform:translateX(0)!important;}' + mob;
   }
+
 
   // Cart drawer + floating cart button (Shopify), styled from the Shop panel
   function setupCart(doc, win, settings, opts) {
@@ -878,6 +883,12 @@
     });
   }
 
+  function prewarm(settings, win) {
+    if (!settings || !settings.shopify_domain || !settings.shopify_storefront_token) return;
+    win = win || window;
+    try { fetchShopData(settings, win); loadSdk(win, function () {}); } catch (e) { /* the real render will retry */ }
+  }
+
   // The big single-product layout used by the Product Page (editor preview + live overlay).
   function renderProductPage(doc, container, settings, productId, opts) {
     opts = opts || {};
@@ -922,5 +933,5 @@
     return true;
   }
 
-  g.InteerShop = { autoAdd: autoAdd, fetchShopDataRaw: fetchShopData, FONTS: FONTS, DEFAULTS: DEFAULTS, SCHEMA: SCHEMA, merged: merged, options: options, render: render, renderProductPage: renderProductPage, previewCart: previewCart, parseId: parseId, keyOf: keyOf, visibleKeys: visibleKeys, catTree: catTree, catKeys: catKeys, fetchShopData: fetchShopData, shopOpts: shopOpts, OPT_DEFAULTS: OPT_DEFAULTS, money: money, fontList: fontList, fontFaceCss: fontFaceCss, customImgs: customImgs, setSiteFonts: setSiteFonts };
+  g.InteerShop = { prewarm: prewarm, autoAdd: autoAdd, fetchShopDataRaw: fetchShopData, FONTS: FONTS, DEFAULTS: DEFAULTS, SCHEMA: SCHEMA, merged: merged, options: options, render: render, renderProductPage: renderProductPage, previewCart: previewCart, parseId: parseId, keyOf: keyOf, visibleKeys: visibleKeys, catTree: catTree, catKeys: catKeys, fetchShopData: fetchShopData, shopOpts: shopOpts, OPT_DEFAULTS: OPT_DEFAULTS, money: money, fontList: fontList, fontFaceCss: fontFaceCss, customImgs: customImgs, setSiteFonts: setSiteFonts };
 })(window);

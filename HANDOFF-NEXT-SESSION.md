@@ -70,3 +70,10 @@ npx wrangler deploy                                    # promote to live when re
 - **Fix (code only, `content/` untouched), in `index.html`:** `.stage > section { max-width:100% !important }` and `.stage { overflow-x:clip }`; the phone stacker (`stackMeasure`/`stackEnter`/`stackExit`) now treats a full-width wrapper section as a container (`g.wraps`) and stacks the items inside it.
 - **Fix in `shopify-shop.js`:** `.ish-narrow` (tablets/phones) uses `align-items:stretch` and a full-width `.ish-main`, so the product grid fills the screen (it stopped ~70px short on tablets).
 - **Tested** (Playwright, `scratch/devtest.py`): 12 sizes from 360x640 to 3440x1440 on Home, Shop and product page, no horizontal overflow; live resize desktop to phone and back; cart button + drawer on phone/tablet/laptop.
+
+
+## 6. Phone heading + cart button (2026-12-13)
+
+- **Heading on phones:** one-line texts (e.g. `+INTEERNEETS SHOP+`) stay on one line on phones (`stackFit` in `index.html`): the font shrinks just enough to fit; texts that were several lines on the big page (paragraphs) wrap as before. A one-line text is recognised by "its whole line fits the box it had on the big page" (not by the box height: the heading box was saved 2 lines high).
+- **Cart button:** a plain red cart icon + number, top right, in the menu row (`#cart-fast` in `index.html`, remembered in `localStorage.ish_cart` so it appears at once; the real Shopify button is hidden). It fades to black while it is over a red page background (Shop, product pages) and back to red elsewhere. Clicking it opens the drawer (`window.__shopUI.openCart()`); the drawer now opens from the RIGHT by default (`cart_side`, Shop panel "Cart opens from").
+- `shopify-shop.js` has `InteerShop.prewarm()` (loads shop data early) and the top-right `cartSideCss()`; ported from the `backup-before-revert-to-4b464fc` tag.

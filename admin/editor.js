@@ -2920,7 +2920,7 @@ function shopDrawLayout(box) {
     check('sidebar', 'Categories sidebar'), check('search', 'Search box'), check('sort', 'Sort menu'), check('wishlist', 'Hearts + Saved filter'),
     check('swatches', 'Color dots'), check('counts', 'Product counts'), check('hover_image', 'Second picture on hover'), check('show_price', 'Prices')));
   box.appendChild(shopEl('div', { class: 'sh-title', text: 'Grid' }));
-  box.appendChild(row('Cart button + cart', sel('cart_side', [['left', 'Left side'], ['right', 'Right side']])));
+  box.appendChild(row('Cart opens from', sel('cart_side', [['right', 'Right side'], ['left', 'Left side']])));
   box.appendChild(row('Columns', sel('cols', [[0, 'Automatic'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']])));
   box.appendChild(row('Picture shape', sel('ratio', [['1 / 1', 'Square'], ['4 / 5', 'Portrait 4:5'], ['3 / 4', 'Tall 3:4'], ['5 / 4', 'Wide 5:4']])));
   box.appendChild(row('Picture fit', sel('fit', [['cover', 'Fill (crop)'], ['contain', 'Fit inside']])));
