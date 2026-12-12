@@ -332,6 +332,40 @@
       });
       g.plan = groups;
       g.wraps = wraps;
+      // headings / one-line texts: a text that is ONE line on the big page stays one line on a phone
+      // (its font shrinks to fit the screen instead of breaking into two lines, e.g. "+INTEERNEETS SHOP+")
+      var lines = [];
+      Array.prototype.forEach.call(g.inner.querySelectorAll('*'), function (el) {
+        if (/^(SCRIPT|STYLE|SELECT|OPTION|TEXTAREA|INPUT|SVG|PATH|IFRAME|IMG|VIDEO|CANVAS|BR)$/i.test(el.tagName)) return;
+        if (el.closest('[data-shopify-section],.ish-root,style,script')) return;
+        var own = '';
+        Array.prototype.forEach.call(el.childNodes, function (n) { if (n.nodeType === 3) own += n.nodeValue; });
+        if (!own.trim() || el.querySelector('br')) return;
+        var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+        if (!(fs > 0)) return;
+        var lh = parseFloat(cs.lineHeight); if (isNaN(lh)) lh = fs * 1.35;
+        var ch = el.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
+        if (ch > 0 && ch <= lh * 1.4) lines.push({ el: el, fs: fs });
+      });
+      g.lines = lines;
+    }
+    // keeps the one-line texts on one line: shrinks the font only as much as needed to fit the screen (re-run on every resize)
+    function stackFit(g) {
+      if (g.mode !== 'stack') return;
+      (g.lines || []).forEach(function (L) {
+        var el = L.el, p = el.parentElement;
+        if (!p) return;
+        el.style.setProperty('white-space', 'nowrap', 'important');
+        el.style.setProperty('font-size', L.fs + 'px', 'important');
+        var pcs = getComputedStyle(p), avail = p.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight);
+        if (!(avail > 40)) return;
+        for (var i = 0; i < 3; i++) {
+          var nat = Math.max(el.scrollWidth, el.getBoundingClientRect().width);
+          if (nat <= avail + 0.5) break;
+          var cur = parseFloat(el.style.getPropertyValue('font-size')) || L.fs;
+          el.style.setProperty('font-size', Math.max(10, Math.floor(cur * avail / nat * 100) / 100) + 'px', 'important');
+        }
+      });
     }
     function stackEnter(g) {
       if (g.mode === 'stack') return;
@@ -356,6 +390,7 @@
           if (media) set('width', 'min(' + Math.round(it.w) + 'px, 100%)'); else { set('width', 'auto'); set('min-height', '0'); }
         });
       });
+      (g.lines || []).forEach(function (L) { if (!L.el.hasAttribute('data-stk-prev')) L.el.setAttribute('data-stk-prev', L.el.getAttribute('style') || ''); });
       g.inner.style.cssText = 'position:relative;width:100%;transform:none;--vw:1vw;--vh:1vh;';
       g.sec.style.height = '';
       g.mode = 'stack';
@@ -370,6 +405,7 @@
       };
       g.plan.forEach(function (grp) { [grp.parent].concat(grp.items.map(function (it) { return it.el; })).forEach(restore); });
       (g.wraps || []).forEach(restore);
+      (g.lines || []).forEach(function (L) { restore(L.el); });
       g.inner.style.cssText = 'position:absolute;left:0;top:0;width:' + g.rw + 'px;transform-origin:0 0;--vw:' + (g.rw / 100) + 'px;--vh:' + (g.rh / 100) + 'px;';
       g.mode = 'stage';
     }
@@ -491,7 +527,7 @@
       // Scale every page stage to the screen (see the stage comment above)
       function fitStage(g) {
         var vw = document.documentElement.clientWidth, vh = window.innerHeight;
-        if (vw < STACK_MAX) { stackEnter(g); return; }
+        if (vw < STACK_MAX) { stackEnter(g); stackFit(g); return; }
         stackExit(g);
         var H = Math.max(g.inner.offsetHeight, g.inner.scrollHeight);
         var single = H <= g.rh + 2 && !g.inner.querySelector('[data-shopify-section]');   // a one-screen page: fit it fully on the screen (never the shop: its height changes with the category, so its size must not jump)
@@ -609,7 +645,7 @@
         productResize = function () {
           var narrow = document.documentElement.clientWidth < STACK_MAX;
           wrap.style.paddingTop = narrow ? '60px' : '';   // room for the close / arrow buttons
-          if (narrow) stackEnter(g); else { stackExit(g); productFit(g); }
+          if (narrow) { stackEnter(g); stackFit(g); } else { stackExit(g); productFit(g); }
           if (productGlass) productGlass.redraw();
         };
         productResize();
