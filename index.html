@@ -113,10 +113,12 @@
     try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
     var css = document.createElement('style');
-    css.textContent = '#cart-fast{position:fixed;top:6px;right:8px;height:44px;min-width:44px;z-index:120;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 14px;cursor:pointer;user-select:none;-webkit-user-select:none;font:700 12px Inter,Arial,sans-serif;line-height:1;transition:color .4s ease,opacity .4s ease;-webkit-tap-highlight-color:transparent}#cart-fast.on-red{color:#000!important;opacity:.55}#cart-fast svg{width:14px;height:14px;display:block;fill:currentColor}#cart-fast svg *{fill:currentColor}body.has-fast-cart .shopify-buy-frame--toggle.is-sticky{visibility:hidden!important;pointer-events:none!important}';
+    css.textContent = '#cart-fast{position:fixed;top:6px;right:8px;height:44px;min-width:44px;z-index:120;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 14px;cursor:pointer;user-select:none;-webkit-user-select:none;font:700 12px Inter,Arial,sans-serif;line-height:1;transition:color .4s ease,opacity .4s ease;-webkit-tap-highlight-color:transparent}#cart-fast.on-red{color:#000!important;opacity:.55}@media (hover:hover){#cart-fast.on-red:hover{color:#f00!important;opacity:1}}#cart-fast svg{width:14px;height:14px;display:block;fill:currentColor}#cart-fast svg *{fill:currentColor}body.has-fast-cart .shopify-buy-frame--toggle.is-sticky{visibility:hidden!important;pointer-events:none!important}';
     document.head.appendChild(css);
     var scrollRed = false, prodOpen = false, prodRed = false;
-    function syncRed() { var b = document.getElementById('cart-fast'); if (b) b.classList.toggle('on-red', !!(prodOpen ? prodRed : scrollRed)); }
+    var barOn = false;   // is the menu bar (the grey strip) showing behind the cart button? then the cart is red again
+    function syncRed() { var b = document.getElementById('cart-fast'); if (b) b.classList.toggle('on-red', !!(prodOpen ? prodRed : scrollRed) && !barOn); }
+    window.__setCartBar = function (v) { v = !!v; if (v !== barOn) { barOn = v; syncRed(); } };
     window.__setCartScrollRed = function (v) { v = !!v; if (v !== scrollRed) { scrollRed = v; syncRed(); } };
     window.__setCartProdRed = function (open, v) { prodOpen = !!open; prodRed = !!v; syncRed(); };
     function make() {
@@ -559,7 +561,11 @@
       // The menu shows on the first page, hides while you are further down, and comes back when the
       // mouse is at the top of the screen (or hovering the menu) or when you scroll back to the first page.
       var mouseTop = false, navHover = false, lastY = window.scrollY, upIntent = false;
-      function setNav() { nav.classList.toggle('nav-hide', current > 0 && !mouseTop && !navHover && !upIntent); }
+      function setNav() {
+        nav.classList.toggle('nav-hide', current > 0 && !mouseTop && !navHover && !upIntent);
+        // the menu bar behind the cart button (also always shown on the product page): the cart turns red again over it
+        if (window.__setCartBar) window.__setCartBar(nav.style.display === 'flex' && (!nav.classList.contains('nav-hide') || document.body.classList.contains('prod-open')));
+      }
       nav.addEventListener('mouseenter', function () { navHover = true; setNav(); });
       nav.addEventListener('mouseleave', function () { navHover = false; setNav(); });
       document.addEventListener('mousemove', function (e) {
@@ -709,6 +715,7 @@
         document.body.classList.add('prod-open');
         document.documentElement.style.overflow = 'hidden';
         if (window.__setCartProdRed) window.__setCartProdRed(true, isRedRgb(readLayerRgb(bgl, (design && design.bg) || { color: '#f80000' })));
+        if (window.__setCartBar) window.__setCartBar(document.getElementById('nav').style.display === 'flex');   // the menu stays on the product page
         productOverlay = ov;
         productOverlay.__keys = { prev: prev, next: next };
         // same rules as the pages: scaled stage on wide screens, readable stacked column on phones
@@ -742,6 +749,7 @@
       document.body.classList.remove('prod-open');
       document.documentElement.style.overflow = '';
       if (window.__setCartProdRed) window.__setCartProdRed(false, false);
+      if (window.__setCartBar) { var nv = document.getElementById('nav'); window.__setCartBar(nv.style.display === 'flex' && !nv.classList.contains('nav-hide')); }
     }
     document.addEventListener('keydown', function (e) {
       if (!productOverlay) return;
