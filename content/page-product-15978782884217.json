@@ -1,0 +1,211 @@
+{
+  "refW": 1622,
+  "refH": 779,
+  "projectData": {
+    "assets": [
+      {
+        "type": "image",
+        "src": "/images/uploads/1444658-hi-res-wallpaper-2560-x-1440-2560x1440-720p.jpg",
+        "unitDim": "px",
+        "height": 0,
+        "width": 0
+      }
+    ],
+    "styles": [
+      {
+        "selectors": [
+          "#i2nx"
+        ],
+        "style": {
+          "min-height": "100vh",
+          "padding": "90px 5vw 60px",
+          "color": "#ffffff",
+          "box-sizing": "border-box"
+        }
+      },
+      {
+        "selectors": [
+          "#ig3f"
+        ],
+        "style": {
+          "max-width": "1100px",
+          "margin": "0 auto",
+          "display": "flex",
+          "flex-wrap": "wrap",
+          "gap": "40px",
+          "align-items": "flex-start"
+        }
+      },
+      {
+        "selectors": [
+          "#i0np"
+        ],
+        "style": {
+          "flex": "1 1 380px",
+          "min-width": "260px",
+          "min-height": "320px"
+        }
+      },
+      {
+        "selectors": [
+          "#ixkal"
+        ],
+        "style": {
+          "flex": "1 1 380px",
+          "min-width": "260px"
+        }
+      },
+      {
+        "selectors": [
+          "#i7ee7"
+        ],
+        "style": {
+          "margin": "0 0 8px",
+          "font-size": "30px",
+          "line-height": "1.2",
+          "font-family": "'Inter 18pt Bold',sans-serif",
+          "color": "#ffffff"
+        }
+      },
+      {
+        "selectors": [
+          "#irlxg"
+        ],
+        "style": {
+          "min-height": "120px"
+        }
+      },
+      {
+        "selectors": [
+          "#i0gdu"
+        ],
+        "style": {
+          "margin-top": "22px",
+          "min-height": "90px",
+          "font-size": "15px",
+          "line-height": "1.65",
+          "font-family": "'Inter 18pt Bold',sans-serif",
+          "color": "#ffffff"
+        }
+      }
+    ],
+    "pages": [
+      {
+        "frames": [
+          {
+            "component": {
+              "type": "wrapper",
+              "stylable": true,
+              "attributes": {
+                "id": "ibuj"
+              },
+              "components": [
+                {
+                  "tagName": "section",
+                  "attributes": {
+                    "id": "i2nx"
+                  },
+                  "components": [
+                    {
+                      "attributes": {
+                        "id": "ig3f"
+                      },
+                      "components": [
+                        {
+                          "attributes": {
+                            "data-shopify-product-page": "gallery",
+                            "id": "i0np"
+                          }
+                        },
+                        {
+                          "attributes": {
+                            "id": "ixkal"
+                          },
+                          "components": [
+                            {
+                              "tagName": "h1",
+                              "type": "text",
+                              "resizable": {
+                                "tl": 1,
+                                "tr": 1,
+                                "bl": 1,
+                                "br": 1,
+                                "cl": 1,
+                                "cr": 1,
+                                "tc": 0,
+                                "bc": 0
+                              },
+                              "attributes": {
+                                "data-product-title": "1",
+                                "id": "i7ee7"
+                              },
+                              "components": [
+                                {
+                                  "type": "textnode",
+                                  "content": "C4 ECHO LOGO TEE"
+                                }
+                              ]
+                            },
+                            {
+                              "attributes": {
+                                "data-shopify-product-page": "buy",
+                                "id": "irlxg"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "resizable": {
+                                "tl": 1,
+                                "tr": 1,
+                                "bl": 1,
+                                "br": 1,
+                                "cl": 1,
+                                "cr": 1,
+                                "tc": 0,
+                                "bc": 0
+                              },
+                              "attributes": {
+                                "data-product-desc": "1",
+                                "id": "i0gdu"
+                              },
+                              "components": [
+                                {
+                                  "type": "textnode",
+                                  "content": "Click here and type the description of this item…"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "head": {
+                "type": "head"
+              },
+              "docEl": {
+                "tagName": "html"
+              }
+            },
+            "id": "RaP4JNlkdSHZGOr6"
+          }
+        ],
+        "type": "main",
+        "id": "4iDdu4rXqOb4iTco"
+      }
+    ],
+    "symbols": []
+  },
+  "html": "<body id=\"ibuj\"><section id=\"i2nx\"><div id=\"ig3f\"><div data-shopify-product-page=\"gallery\" id=\"i0np\"></div><div id=\"ixkal\"><h1 data-product-title=\"1\" id=\"i7ee7\">C4 ECHO LOGO TEE</h1><div data-shopify-product-page=\"buy\" id=\"irlxg\"></div><div data-product-desc=\"1\" id=\"i0gdu\">Click here and type the description of this item…</div></div></div></section></body>",
+  "css": "@font-face{font-family:'Inter 18pt Bold';src:url('/fonts/Inter_18pt-Bold.ttf') format('truetype');font-display:swap;}\n@font-face{font-family:'Inter 18pt Regular';src:url('/fonts/Inter_18pt-Regular.ttf') format('truetype');font-display:swap;}\n* { box-sizing: border-box; } body {margin: 0;}#i2nx{min-height:100vh;padding:90px 5vw 60px;color:#ffffff;box-sizing:border-box;}#ig3f{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;}#i0np{flex:1 1 380px;min-width:260px;min-height:320px;}#ixkal{flex:1 1 380px;min-width:260px;}#i7ee7{margin:0 0 8px;font-size:30px;line-height:1.2;font-family:'Inter 18pt Bold',sans-serif;color:#ffffff;}#irlxg{min-height:120px;}#i0gdu{margin-top:22px;min-height:90px;font-size:15px;line-height:1.65;font-family:'Inter 18pt Bold',sans-serif;color:#ffffff;}",
+  "bg": {
+    "color": "#f80000",
+    "image": "",
+    "mode": "cover",
+    "tile_size": 256,
+    "position": "center center",
+    "overlay": 0
+  }
+}
