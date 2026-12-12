@@ -1,0 +1,211 @@
+{
+  "refW": 1622,
+  "refH": 779,
+  "projectData": {
+    "assets": [
+      {
+        "type": "image",
+        "src": "/images/uploads/1444658-hi-res-wallpaper-2560-x-1440-2560x1440-720p.jpg",
+        "unitDim": "px",
+        "height": 0,
+        "width": 0
+      }
+    ],
+    "styles": [
+      {
+        "selectors": [
+          "#i77ko"
+        ],
+        "style": {
+          "min-height": "100vh",
+          "padding": "90px 5vw 60px",
+          "color": "#ffffff",
+          "box-sizing": "border-box"
+        }
+      },
+      {
+        "selectors": [
+          "#igagy"
+        ],
+        "style": {
+          "max-width": "1100px",
+          "margin": "0 auto",
+          "display": "flex",
+          "flex-wrap": "wrap",
+          "gap": "40px",
+          "align-items": "flex-start"
+        }
+      },
+      {
+        "selectors": [
+          "#iommy"
+        ],
+        "style": {
+          "flex": "1 1 380px",
+          "min-width": "260px",
+          "min-height": "320px"
+        }
+      },
+      {
+        "selectors": [
+          "#iksy7"
+        ],
+        "style": {
+          "flex": "1 1 380px",
+          "min-width": "260px"
+        }
+      },
+      {
+        "selectors": [
+          "#iuy7h"
+        ],
+        "style": {
+          "margin": "0 0 8px",
+          "font-size": "30px",
+          "line-height": "1.2",
+          "font-family": "'Inter 18pt Bold',sans-serif",
+          "color": "#ffffff"
+        }
+      },
+      {
+        "selectors": [
+          "#iduly"
+        ],
+        "style": {
+          "min-height": "120px"
+        }
+      },
+      {
+        "selectors": [
+          "#il68c"
+        ],
+        "style": {
+          "margin-top": "22px",
+          "min-height": "90px",
+          "font-size": "15px",
+          "line-height": "1.65",
+          "font-family": "'Inter 18pt Bold',sans-serif",
+          "color": "#ffffff"
+        }
+      }
+    ],
+    "pages": [
+      {
+        "frames": [
+          {
+            "component": {
+              "type": "wrapper",
+              "stylable": true,
+              "attributes": {
+                "id": "ibuj"
+              },
+              "components": [
+                {
+                  "tagName": "section",
+                  "attributes": {
+                    "id": "i77ko"
+                  },
+                  "components": [
+                    {
+                      "attributes": {
+                        "id": "igagy"
+                      },
+                      "components": [
+                        {
+                          "attributes": {
+                            "data-shopify-product-page": "gallery",
+                            "id": "iommy"
+                          }
+                        },
+                        {
+                          "attributes": {
+                            "id": "iksy7"
+                          },
+                          "components": [
+                            {
+                              "tagName": "h1",
+                              "type": "text",
+                              "resizable": {
+                                "tl": 1,
+                                "tr": 1,
+                                "bl": 1,
+                                "br": 1,
+                                "cl": 1,
+                                "cr": 1,
+                                "tc": 0,
+                                "bc": 0
+                              },
+                              "attributes": {
+                                "data-product-title": "1",
+                                "id": "iuy7h"
+                              },
+                              "components": [
+                                {
+                                  "type": "textnode",
+                                  "content": "C4 ECHO LOGO HOODIE"
+                                }
+                              ]
+                            },
+                            {
+                              "attributes": {
+                                "data-shopify-product-page": "buy",
+                                "id": "iduly"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "resizable": {
+                                "tl": 1,
+                                "tr": 1,
+                                "bl": 1,
+                                "br": 1,
+                                "cl": 1,
+                                "cr": 1,
+                                "tc": 0,
+                                "bc": 0
+                              },
+                              "attributes": {
+                                "data-product-desc": "1",
+                                "id": "il68c"
+                              },
+                              "components": [
+                                {
+                                  "type": "textnode",
+                                  "content": "Click here and type the description of this item…"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "head": {
+                "type": "head"
+              },
+              "docEl": {
+                "tagName": "html"
+              }
+            },
+            "id": "RaP4JNlkdSHZGOr6"
+          }
+        ],
+        "type": "main",
+        "id": "4iDdu4rXqOb4iTco"
+      }
+    ],
+    "symbols": []
+  },
+  "html": "<body id=\"ibuj\"><section id=\"i77ko\"><div id=\"igagy\"><div data-shopify-product-page=\"gallery\" id=\"iommy\"></div><div id=\"iksy7\"><h1 data-product-title=\"1\" id=\"iuy7h\">C4 ECHO LOGO HOODIE</h1><div data-shopify-product-page=\"buy\" id=\"iduly\"></div><div data-product-desc=\"1\" id=\"il68c\">Click here and type the description of this item…</div></div></div></section></body>",
+  "css": "@font-face{font-family:'Inter 18pt Bold';src:url('/fonts/Inter_18pt-Bold.ttf') format('truetype');font-display:swap;}\n@font-face{font-family:'Inter 18pt Regular';src:url('/fonts/Inter_18pt-Regular.ttf') format('truetype');font-display:swap;}\n* { box-sizing: border-box; } body {margin: 0;}#i77ko{min-height:100vh;padding:90px 5vw 60px;color:#ffffff;box-sizing:border-box;}#igagy{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;}#iommy{flex:1 1 380px;min-width:260px;min-height:320px;}#iksy7{flex:1 1 380px;min-width:260px;}#iuy7h{margin:0 0 8px;font-size:30px;line-height:1.2;font-family:'Inter 18pt Bold',sans-serif;color:#ffffff;}#iduly{min-height:120px;}#il68c{margin-top:22px;min-height:90px;font-size:15px;line-height:1.65;font-family:'Inter 18pt Bold',sans-serif;color:#ffffff;}",
+  "bg": {
+    "color": "#f80000",
+    "image": "",
+    "mode": "cover",
+    "tile_size": 256,
+    "position": "center center",
+    "overlay": 0
+  }
+}
