@@ -2743,7 +2743,7 @@ function shopRender(force) {
             xb.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const a = shopImgList(pk).slice(); a.splice(i, 1); shopSetImgs(pk, a); shopChanged(); });
             const im = doc.createElement('img');
             im.src = u; im.draggable = false;
-            im.style.cssText = 'width:72px;height:72px;object-fit:cover;background:#fff;border:2px solid ' + (i === 0 ? '#000' : 'transparent') + ';';
+            im.style.cssText = 'width:72px;height:72px;object-fit:cover;background:transparent;border:2px solid ' + (i === 0 ? '#000' : 'transparent') + ';';
             const lb = doc.createElement('span');
             lb.textContent = i === 0 ? 'Front' : i === 1 ? 'Back' : '#' + (i + 1);
             lb.style.cssText = 'font:700 10px Inter,sans-serif;color:#fff;letter-spacing:.06em;';

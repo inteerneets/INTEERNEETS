@@ -13,7 +13,7 @@
     img_radius: 0,
     desc_font: 'Inter', desc_color: '#ffffff', desc_size: 15,
     side_font: 'Inter', side_text: '#ffffff', side_size: 19, side_active: '#000000', side_bar: '#000000',
-    card_bg: '#ffffff', card_radius: 14, badge_bg: BLACK, badge_text: RED, heart_bg: BLACK, heart_color: RED,
+    card_bg: 'transparent', card_radius: 14, badge_bg: BLACK, badge_text: RED, heart_bg: BLACK, heart_color: RED,
     bar_bg: BLACK, bar_text: RED, bar_border: BLACK, swatch_border: BLACK,
     cat_font: 'Playfair Display', cat_color: '#ffffff', cat_size: 28, cat_weight: '700', cat_transform: 'uppercase',
     size_bg: BLACK, size_text: RED, size_border: BLACK, size_font: 'Inter', size_size: 14,
@@ -41,7 +41,7 @@
       { k: 'side_text', l: 'Text color', t: 'color' }, { k: 'side_active', l: 'Selected text', t: 'color' },
       { k: 'side_bar', l: 'Selected marker', t: 'color' } ] },
     { group: 'Product cards', fields: [
-      { k: 'card_bg', l: 'Picture background', t: 'color' }, { k: 'card_radius', l: 'Corner radius (px)', t: 'num', min: 0, max: 60 },
+      { k: 'card_bg', l: 'Picture background', t: 'colornone' }, { k: 'card_radius', l: 'Corner radius (px)', t: 'num', min: 0, max: 60 },
       { k: 'badge_bg', l: 'Badge (New / Sale)', t: 'color' }, { k: 'badge_text', l: 'Badge text', t: 'color' },
       { k: 'heart_bg', l: 'Heart background', t: 'color' }, { k: 'heart_color', l: 'Heart color', t: 'color' },
       { k: 'swatch_border', l: 'Color dots outline', t: 'color' } ] },
