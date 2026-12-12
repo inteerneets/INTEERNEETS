@@ -62,3 +62,11 @@ cd "C:\Users\xxx\Desktop\INTEERNEETS\INTEERNEETS WEB"
 npx wrangler versions upload --preview-alias preview   # test on preview URL first
 npx wrangler deploy                                    # promote to live when ready
 ```
+
+
+## 5. Device sizing fix (2026-12-12)
+
+- **Cause:** the saved Home page has a full-page section (`#i39i`, `position:absolute; width:1737px`) that is wider than the page stage (`refW` 1622). It made the whole site wider than the screen on every device (logo off-centre on desktop, cropped on phones), and on phones the logo kept its desktop pixel width.
+- **Fix (code only, `content/` untouched), in `index.html`:** `.stage > section { max-width:100% !important }` and `.stage { overflow-x:clip }`; the phone stacker (`stackMeasure`/`stackEnter`/`stackExit`) now treats a full-width wrapper section as a container (`g.wraps`) and stacks the items inside it.
+- **Fix in `shopify-shop.js`:** `.ish-narrow` (tablets/phones) uses `align-items:stretch` and a full-width `.ish-main`, so the product grid fills the screen (it stopped ~70px short on tablets).
+- **Tested** (Playwright, `scratch/devtest.py`): 12 sizes from 360x640 to 3440x1440 on Home, Shop and product page, no horizontal overflow; live resize desktop to phone and back; cart button + drawer on phone/tablet/laptop.

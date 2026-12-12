@@ -624,7 +624,8 @@
       '.ish-sw i{display:block;width:15px;height:15px;border-radius:3px;border:1px solid ' + s.swatch_border + ';}' +
       '.ish-sw span{font:600 11px ' + ff(s.price_font) + ';color:' + s.price_color + ';margin-left:2px;}' +
       '@media(hover:none){.ish-card:hover .ish-img img.main{transform:none;}.ish-img img{transition:none;}}' +
-    '.ish-narrow{flex-direction:column;gap:14px;}' +
+    '.ish-narrow{flex-direction:column;align-items:stretch;gap:14px;}' +
+      '.ish-narrow .ish-main{width:100%;flex:none;}' +
       '.ish-narrow .ish-side{flex:none;width:100%;display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch;}' +
       '.ish-narrow .ish-side a{flex:none;white-space:nowrap;margin:0;padding:8px 16px;border:2px solid ' + s.side_text + ';border-radius:999px;font-size:' + px(s.side_size, 15) + ';}' +
       '.ish-narrow .ish-side a.on{background:' + s.side_text + ';color:' + s.bar_text + '!important;}' +

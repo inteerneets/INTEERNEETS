@@ -80,6 +80,10 @@
     #nav a.active { opacity: 1; color: var(--c-highlight); }
 
     /* Pages */
+    /* Nothing of a page may stick out of its stage (a full-page section saved a little wider than the stage used to push the
+       whole page off the screen and make it scroll sideways), and a full-page section is never wider than the page itself */
+    .stage { overflow-x: clip; }
+    .stage > section { max-width: 100% !important; }
     #pages { position: relative; z-index: 5; }
     .site-page { position: relative; min-height: 100vh; }
     /* Presentation site: no text selection and no I-beam cursor (links/buttons keep their pointer) */
@@ -297,12 +301,14 @@
     function stackMeasure(g) {
       g.sec.style.height = '';
       g.inner.style.cssText = 'position:absolute;left:0;top:0;width:' + g.rw + 'px;transform:none;transform-origin:0 0;--vw:' + (g.rw / 100) + 'px;--vh:' + (g.rh / 100) + 'px;';
-      var ir = g.inner.getBoundingClientRect(), items = [];
+      var ir = g.inner.getBoundingClientRect(), items = [], wraps = [];
       Array.prototype.forEach.call(g.inner.querySelectorAll('*'), function (el) {
         if (el.closest('[data-shopify-section],.ish-root,style,script')) return;
         if (getComputedStyle(el).position !== 'absolute') return;
+        // a full-page wrapper section (as wide as the stage, with floating things inside it): stack what is IN it, not the wrapper itself
+        if (el.parentElement === g.inner && el.offsetWidth >= g.rw * 0.85 && Array.prototype.some.call(el.querySelectorAll('*'), function (d) { return getComputedStyle(d).position === 'absolute'; })) { wraps.push(el); return; }
         var p = el.parentElement, nested = false;
-        while (p && p !== g.inner) { if (getComputedStyle(p).position === 'absolute') { nested = true; break; } p = p.parentElement; }
+        while (p && p !== g.inner) { if (getComputedStyle(p).position === 'absolute' && wraps.indexOf(p) < 0) { nested = true; break; } p = p.parentElement; }
         if (nested) return;
         var r = el.getBoundingClientRect();
         items.push({ el: el, parent: el.parentElement, top: r.top - ir.top, left: r.left - ir.left, w: r.width, h: r.height });
@@ -325,14 +331,19 @@
         });
       });
       g.plan = groups;
+      g.wraps = wraps;
     }
     function stackEnter(g) {
       if (g.mode === 'stack') return;
       if (!g.plan) stackMeasure(g);
+      (g.wraps || []).forEach(function (W) {   // full-page wrapper: back into the normal flow, the width of the screen
+        if (!W.hasAttribute('data-stk-prev')) W.setAttribute('data-stk-prev', W.getAttribute('style') || '');
+        ['position:relative', 'left:auto', 'top:auto', 'right:auto', 'bottom:auto', 'transform:none', 'margin:0', 'width:100%', 'max-width:100%', 'height:auto', 'min-height:0'].forEach(function (d) { var k = d.split(':'); W.style.setProperty(k[0], k[1], 'important'); });
+      });
       g.plan.forEach(function (grp) {
         var P = grp.parent;
         if (P !== g.inner) {
-          P.setAttribute('data-stk-prev', P.getAttribute('style') || '');
+          if (!P.hasAttribute('data-stk-prev')) P.setAttribute('data-stk-prev', P.getAttribute('style') || '');
           ['display:flex', 'flex-direction:column', 'align-items:center', 'justify-content:flex-start', 'padding-left:16px', 'padding-right:16px'].forEach(function (d) { var k = d.split(':'); P.style.setProperty(k[0], k[1], 'important'); });
         }
         grp.items.forEach(function (it) {
@@ -351,14 +362,14 @@
     }
     function stackExit(g) {
       if (g.mode !== 'stack') return;
-      g.plan.forEach(function (grp) {
-        [grp.parent].concat(grp.items.map(function (it) { return it.el; })).forEach(function (el) {
-          if (el === g.inner || !el.hasAttribute('data-stk-prev')) return;
-          var prev = el.getAttribute('data-stk-prev');
-          if (prev) el.setAttribute('style', prev); else el.removeAttribute('style');
-          el.removeAttribute('data-stk-prev');
-        });
-      });
+      var restore = function (el) {
+        if (el === g.inner || !el.hasAttribute('data-stk-prev')) return;
+        var prev = el.getAttribute('data-stk-prev');
+        if (prev) el.setAttribute('style', prev); else el.removeAttribute('style');
+        el.removeAttribute('data-stk-prev');
+      };
+      g.plan.forEach(function (grp) { [grp.parent].concat(grp.items.map(function (it) { return it.el; })).forEach(restore); });
+      (g.wraps || []).forEach(restore);
       g.inner.style.cssText = 'position:absolute;left:0;top:0;width:' + g.rw + 'px;transform-origin:0 0;--vw:' + (g.rw / 100) + 'px;--vh:' + (g.rh / 100) + 'px;';
       g.mode = 'stage';
     }
@@ -637,7 +648,7 @@
       var go = function () { InteerShop.autoAdd(settings, window).then(function () { InteerShop.render(document, settings, { toFilterShadow: toFilterShadow, onOpenProduct: openProduct }); }); };
       if (window.InteerShop) return go();
       var s = document.createElement('script');
-      s.src = '/shopify-shop.js?v=20261201a';
+      s.src = '/shopify-shop.js?v=20261212a';
       s.onload = go;
       document.head.appendChild(s);
     }
