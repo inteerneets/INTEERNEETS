@@ -275,8 +275,8 @@
           "color": "black",
           "width": "518px",
           "height": "273px",
-          "left": "50%",
-          "top": "42px",
+          "left": "865px",
+          "top": "59px",
           "position": "absolute",
           "right": "auto",
           "transform": "translateX(-50%)",
@@ -311,21 +311,6 @@
         "style": {
           "left": "-22px",
           "top": "240px"
-        }
-      },
-      {
-        "selectors": [
-          "#i8nb"
-        ],
-        "style": {
-          "padding": "10px",
-          "font-family": "'Inter 18pt Bold', sans-serif",
-          "color": "#ffffff",
-          "left": "606px",
-          "top": "275px",
-          "position": "absolute",
-          "width": "271.546875px",
-          "height": "40px"
         }
       },
       {
@@ -387,12 +372,28 @@
                         "bc": 0
                       },
                       "attributes": {
-                        "id": "i8nb"
+                        "id": "iqqvg"
                       },
                       "components": [
                         {
                           "type": "textnode",
-                          "content": "from the other side of the screen"
+                          "content": "INTEERNEETS IS LEVELING UP."
+                        },
+                        {
+                          "tagName": "br",
+                          "void": true
+                        },
+                        {
+                          "type": "textnode",
+                          "content": "WE'RE LOCKED IN BUILDING SOMETHING MASSIVE BEHIND THE SCENES."
+                        },
+                        {
+                          "tagName": "br",
+                          "void": true
+                        },
+                        {
+                          "type": "textnode",
+                          "content": "THIS IS JUST THE STATIC BEFORE THE SIGNAL HITS — STAY TUNED."
                         }
                       ]
                     },
@@ -421,44 +422,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "type": "text",
-                  "resizable": {
-                    "tl": 1,
-                    "tr": 1,
-                    "bl": 1,
-                    "br": 1,
-                    "cl": 1,
-                    "cr": 1,
-                    "tc": 0,
-                    "bc": 0
-                  },
-                  "attributes": {
-                    "id": "iqqvg"
-                  },
-                  "components": [
-                    {
-                      "type": "textnode",
-                      "content": "INTEERNEETS IS LEVELING UP."
-                    },
-                    {
-                      "tagName": "br",
-                      "void": true
-                    },
-                    {
-                      "type": "textnode",
-                      "content": "WE'RE LOCKED IN BUILDING SOMETHING MASSIVE BEHIND THE SCENES."
-                    },
-                    {
-                      "tagName": "br",
-                      "void": true
-                    },
-                    {
-                      "type": "textnode",
-                      "content": "THIS IS JUST THE STATIC BEFORE THE SIGNAL HITS — STAY TUNED."
-                    }
-                  ]
                 }
               ],
               "head": {
@@ -477,8 +440,8 @@
     ],
     "symbols": []
   },
-  "html": "<body><section id=\"i39i\"><img id=\"ixmy3\" src=\"/images/uploads/weblogo.png\"/><div id=\"i8nb\">from the other side of the screen</div><a href=\"#shop\" id=\"i3b4t\">+INTEERNEETS MARKET+</a></section><div id=\"iqqvg\">INTEERNEETS IS LEVELING UP.<br/>WE'RE LOCKED IN BUILDING SOMETHING MASSIVE BEHIND THE SCENES.<br/>THIS IS JUST THE STATIC BEFORE THE SIGNAL HITS — STAY TUNED.</div></body>",
-  "css": "@font-face{font-family:'Inter 18pt Bold';src:url('/fonts/Inter_18pt-Bold.ttf') format('truetype');font-display:swap;}\n@font-face{font-family:'Inter 18pt Regular';src:url('/fonts/Inter_18pt-Regular.ttf') format('truetype');font-display:swap;}\n* { box-sizing: border-box; } body {margin: 0;}body{margin-top:0px;margin-right:0px;margin-bottom:0px;margin-left:0px;padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px;}*{box-sizing:border-box;}#i39i{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;color:rgba(0,0,0,0);text-align:center;padding:40px 20px;border:solid;left:0px;top:0px;position:absolute;width:1737.60009765625px;height:837.3333740234375px;}#i3b4t{display:inline-block;padding:14px 36px;background:var(--btn-fill,transparent);border:1.6px solid #ffffff;color:#ffffff;text-decoration:none;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;--btn-text:#ffffff;--btn-shadow:drop-shadow(0px 0px 21px rgba(255,255,255,0.74));left:50%;top:510px;position:absolute;width:max-content;height:48px;right:auto;transform:translateX(-50%);margin-left:0;margin-right:0;max-width:100%;text-align:center;}#ixmy3{color:black;width:518px;height:273px;left:50%;top:42px;position:absolute;right:auto;transform:translateX(-50%);margin-left:0;margin-right:0;}#i8nb{padding:10px;font-family:'Inter 18pt Bold', sans-serif;color:#ffffff;left:606px;top:275px;position:absolute;width:271.546875px;height:40px;}#iqqvg{padding:10px;left:868px;top:378px;position:absolute;font-family:'Inter 18pt Bold', sans-serif;right:auto;transform:translateX(-50%);margin-left:0;margin-right:0;width:max-content;max-width:100%;text-align:center;color:#787878;}",
+  "html": "<body><section id=\"i39i\"><img id=\"ixmy3\" src=\"/images/uploads/weblogo.png\"/><div id=\"iqqvg\">INTEERNEETS IS LEVELING UP.<br/>WE'RE LOCKED IN BUILDING SOMETHING MASSIVE BEHIND THE SCENES.<br/>THIS IS JUST THE STATIC BEFORE THE SIGNAL HITS — STAY TUNED.</div><a href=\"#shop\" id=\"i3b4t\">+INTEERNEETS MARKET+</a></section></body>",
+  "css": "@font-face{font-family:'Inter 18pt Bold';src:url('/fonts/Inter_18pt-Bold.ttf') format('truetype');font-display:swap;}\n@font-face{font-family:'Inter 18pt Regular';src:url('/fonts/Inter_18pt-Regular.ttf') format('truetype');font-display:swap;}\n* { box-sizing: border-box; } body {margin: 0;}body{margin-top:0px;margin-right:0px;margin-bottom:0px;margin-left:0px;padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px;}*{box-sizing:border-box;}#i39i{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;color:rgba(0,0,0,0);text-align:center;padding:40px 20px;border:solid;left:0px;top:0px;position:absolute;width:1737.60009765625px;height:837.3333740234375px;}#i3b4t{display:inline-block;padding:14px 36px;background:var(--btn-fill,transparent);border:1.6px solid #ffffff;color:#ffffff;text-decoration:none;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;--btn-text:#ffffff;--btn-shadow:drop-shadow(0px 0px 21px rgba(255,255,255,0.74));left:50%;top:510px;position:absolute;width:max-content;height:48px;right:auto;transform:translateX(-50%);margin-left:0;margin-right:0;max-width:100%;text-align:center;}#ixmy3{color:black;width:518px;height:273px;left:865px;top:59px;position:absolute;right:auto;transform:translateX(-50%);margin-left:0;margin-right:0;}#iqqvg{padding:10px;left:868px;top:378px;position:absolute;font-family:'Inter 18pt Bold', sans-serif;right:auto;transform:translateX(-50%);margin-left:0;margin-right:0;width:max-content;max-width:100%;text-align:center;color:#787878;}",
   "bg": {
     "color": "#000000",
     "image": "",
