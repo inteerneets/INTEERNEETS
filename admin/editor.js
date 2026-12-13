@@ -1257,17 +1257,24 @@ function registerFont(url) {
 }
 function injectFontsIntoCanvas() {
   const doc = editor.Canvas.getDocument();
-  if (!doc) return;
+  if (!doc || !doc.head) return;
   let tag = doc.getElementById('uploaded-fonts');
   if (!tag) {
     tag = doc.createElement('style');
     tag.id = 'uploaded-fonts';
     doc.head.appendChild(tag);
   }
-  tag.textContent = fontFaceCss();
+  const css = fontFaceCss();
+  if (tag.textContent !== css) tag.textContent = css;
 }
+// The canvas can be rebuilt after the fonts were registered (page load, page switch): put the uploaded fonts back every time,
+// otherwise text set in your own uploaded font (e.g. "Inter 18pt Regular") falls back to a plain font.
 editor.on('canvas:frame:load', injectFontsIntoCanvas);
+editor.on('canvas:frame:load:body', injectFontsIntoCanvas);
 editor.on('load', injectFontsIntoCanvas);
+editor.on('component:add', injectFontsIntoCanvas);
+editor.on('component:selected', injectFontsIntoCanvas);
+setInterval(injectFontsIntoCanvas, 1500);
 
 async function uploadFiles(files) {
   if (!files || !files.length) return;
