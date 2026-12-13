@@ -414,11 +414,19 @@
         if (!p) return;
         var set = function (k, v) { el.style.setProperty(k, v, 'important'); };
         set('white-space', 'nowrap'); set('font-size', L.fs + 'px');
-        var wrapFit = function () {   // a wrapping text must never stick out of the screen: shrink until its longest word fits
-          for (var k = 0; k < 4 && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && (parseFloat(el.style.getPropertyValue('font-size')) || L.fs) > 14; k++) {
-            var cur = parseFloat(el.style.getPropertyValue('font-size')) || L.fs;
-            set('font-size', Math.max(14, Math.floor(cur * el.clientWidth / el.scrollWidth * 98) / 100) + 'px');
+        var wrapFit = function () {   // a wrapping text must never stick out of the screen: shrink until its longest word fits (measured with a hidden probe, same on every browser)
+          var probe = document.createElement('span');
+          probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:0;top:0;width:auto;height:auto;';
+          el.appendChild(probe);
+          var words = (el.textContent || '').split(/\s+/).filter(Boolean), room = Math.min(avail || 1e9, p.clientWidth || 1e9);
+          for (var k = 0; k < 4; k++) {
+            var mw = 0; words.forEach(function (w) { probe.textContent = w; mw = Math.max(mw, probe.getBoundingClientRect().width); });
+            if (!(mw > room + 0.5)) break;
+            var cur = parseFloat(el.style.getPropertyValue('font-size')) || L.fs, nx = Math.max(14, Math.floor(cur * room / mw * 97) / 100);
+            if (nx >= cur) break;
+            set('font-size', nx + 'px');
           }
+          el.removeChild(probe);
         };
         var pcs = getComputedStyle(p), avail = p.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight);
         if (!(avail > 40)) return;
