@@ -84,7 +84,7 @@
        whole page off the screen). The clip sits on the page section (full width, real height): clipping the stage itself
        also cut off the clicks of every floating button, because the stage box has no height of its own. */
     .site-page { overflow-x: clip; }
-    .stage > section { max-width: 100% !important; }
+    /* (a full-page section saved wider than the page makes the stage itself that wide in fitStage, so it scales instead of sticking out) */
     #pages { position: relative; z-index: 5; }
     .site-page { position: relative; min-height: 100vh; }
     /* Presentation site: no text selection and no I-beam cursor (links/buttons keep their pointer) */
@@ -617,6 +617,10 @@
         var vw = document.documentElement.clientWidth, vh = window.innerHeight;
         if (vw < (g.inner.querySelector('[data-shopify-section]') ? 820 : STACK_MAX)) { stackEnter(g); stackFit(g); return; }
         stackExit(g);
+        if (!g.rw0) g.rw0 = g.rw;   // a full-page section saved wider than the page (the editor canvas was wider then): the stage grows to it, exactly as in the editor, and is scaled to the screen with everything else
+        var wmax = g.rw0;
+        Array.prototype.forEach.call(g.inner.children, function (el) { if (el.tagName === 'SECTION' && getComputedStyle(el).position === 'absolute') wmax = Math.max(wmax, Math.min(el.offsetWidth, g.rw0 * 1.4)); });
+        if (Math.abs(wmax - g.rw) > 1) { g.rw = wmax; g.inner.style.width = wmax + 'px'; g.inner.style.setProperty('--vw', (wmax / 100) + 'px'); }
         var H = Math.max(g.inner.offsetHeight, g.inner.scrollHeight);
         var single = H <= g.rh + 2 && !g.inner.querySelector('[data-shopify-section]');   // a one-screen page: fit it fully on the screen (never the shop: its height changes with the category, so its size must not jump)
         var s = vw / g.rw;
