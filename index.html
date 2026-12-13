@@ -353,7 +353,7 @@
     // PHONES / SMALL SCREENS: instead of shrinking the whole desktop composition (unreadably small), the
     // free-positioned elements are stacked in a column in the order they are on the page: pictures scale to
     // the screen, text stays readable, buttons stay tappable. Wide screens keep the exact scaled stage.
-    var STACK_MAX = 600;
+    var STACK_MAX = 820;
     function stackMeasure(g) {
       g.sec.style.height = '';
       g.inner.style.cssText = 'position:absolute;left:0;top:0;width:' + g.rw + 'px;transform:none;transform-origin:0 0;--vw:' + (g.rw / 100) + 'px;--vh:' + (g.rh / 100) + 'px;';
@@ -615,7 +615,7 @@
       // Scale every page stage to the screen (see the stage comment above)
       function fitStage(g) {
         var vw = document.documentElement.clientWidth, vh = window.innerHeight;
-        if (vw < (g.inner.querySelector('[data-shopify-section]') ? 820 : STACK_MAX)) { stackEnter(g); stackFit(g); return; }
+        if (vw < (g.inner.querySelector('[data-shopify-section]') ? STACK_MAX : 1000)) { stackEnter(g); stackFit(g); return; }   // text/picture pages: a readable column up to ~tablet-landscape; the shop keeps its scaled layout from 820
         stackExit(g);
         if (!g.rw0) g.rw0 = g.rw;   // a full-page section saved wider than the page (the editor canvas was wider then): the stage grows to it, exactly as in the editor, and is scaled to the screen with everything else
         var wmax = g.rw0;
