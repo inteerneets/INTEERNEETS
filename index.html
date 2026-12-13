@@ -353,7 +353,7 @@
     // PHONES / SMALL SCREENS: instead of shrinking the whole desktop composition (unreadably small), the
     // free-positioned elements are stacked in a column in the order they are on the page: pictures scale to
     // the screen, text stays readable, buttons stay tappable. Wide screens keep the exact scaled stage.
-    var STACK_MAX = 820;
+    var STACK_MAX = 600;
     function stackMeasure(g) {
       g.sec.style.height = '';
       g.inner.style.cssText = 'position:absolute;left:0;top:0;width:' + g.rw + 'px;transform:none;transform-origin:0 0;--vw:' + (g.rw / 100) + 'px;--vh:' + (g.rh / 100) + 'px;';
@@ -367,7 +367,7 @@
         while (p && p !== g.inner) { if (getComputedStyle(p).position === 'absolute' && wraps.indexOf(p) < 0) { nested = true; break; } p = p.parentElement; }
         if (nested) return;
         var r = el.getBoundingClientRect();
-        items.push({ el: el, parent: el.parentElement, top: r.top - ir.top, left: r.left - ir.left, w: r.width, h: r.height });
+        items.push({ el: el, parent: (wraps.indexOf(el.parentElement) >= 0 ? g.inner : el.parentElement), flat: wraps.indexOf(el.parentElement) >= 0, top: r.top - ir.top, left: r.left - ir.left, w: r.width, h: r.height });
       });
       var groups = [];
       items.forEach(function (it) {
@@ -414,10 +414,16 @@
         if (!p) return;
         var set = function (k, v) { el.style.setProperty(k, v, 'important'); };
         set('white-space', 'nowrap'); set('font-size', L.fs + 'px');
+        var wrapFit = function () {   // a wrapping text must never stick out of the screen: shrink until its longest word fits
+          for (var k = 0; k < 4 && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && (parseFloat(el.style.getPropertyValue('font-size')) || L.fs) > 14; k++) {
+            var cur = parseFloat(el.style.getPropertyValue('font-size')) || L.fs;
+            set('font-size', Math.max(14, Math.floor(cur * el.clientWidth / el.scrollWidth * 98) / 100) + 'px');
+          }
+        };
         var pcs = getComputedStyle(p), avail = p.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight);
         if (!(avail > 40)) return;
         var nat = Math.max(el.scrollWidth, el.getBoundingClientRect().width);
-        if (nat > L.bw * 1.1 + 3) { set('white-space', 'normal'); return; }   // it was a multi-line text on the big page
+        if (nat > L.bw * 1.1 + 3) { set('white-space', 'normal'); wrapFit(); return; }   // it was a multi-line text on the big page
         set('height', 'auto'); set('min-height', '0');                 // the box follows the text, not the saved desktop height
         if (L.block) { set('width', 'auto'); set('max-width', '100%'); }
         var floor = Math.max(14, L.fs * 0.5), ok = true;
@@ -428,7 +434,7 @@
           if (nx < floor) { ok = false; break; }
           set('font-size', nx + 'px');
         }
-        if (!ok) { set('white-space', 'normal'); set('font-size', L.fs + 'px'); }
+        if (!ok) { set('white-space', 'normal'); set('font-size', L.fs + 'px'); wrapFit(); }
       });
     }
     function stackEnter(g) {
@@ -436,7 +442,7 @@
       if (!g.plan) stackMeasure(g);
       (g.wraps || []).forEach(function (W) {   // full-page wrapper: back into the normal flow, the width of the screen
         if (!W.hasAttribute('data-stk-prev')) W.setAttribute('data-stk-prev', W.getAttribute('style') || '');
-        ['position:relative', 'left:auto', 'top:auto', 'right:auto', 'bottom:auto', 'transform:none', 'margin:0', 'width:100%', 'max-width:100%', 'height:auto', 'min-height:0'].forEach(function (d) { var k = d.split(':'); W.style.setProperty(k[0], k[1], 'important'); });
+        ['position:relative', 'left:auto', 'top:auto', 'right:auto', 'bottom:auto', 'transform:none', 'margin:0', 'width:100%', 'max-width:100%', 'height:auto', 'min-height:0', 'display:contents'].forEach(function (d) { var k = d.split(':'); W.style.setProperty(k[0], k[1], 'important'); });
       });
       g.plan.forEach(function (grp) {
         var P = grp.parent;
@@ -455,7 +461,7 @@
         });
       });
       (g.lines || []).forEach(function (L) { if (!L.el.hasAttribute('data-stk-prev')) L.el.setAttribute('data-stk-prev', L.el.getAttribute('style') || ''); });
-      g.inner.style.cssText = 'position:relative;width:100%;transform:none;--vw:1vw;--vh:1vh;';
+      g.inner.style.cssText = 'position:relative;width:100%;transform:none;--vw:1vw;--vh:1vh;' + ((g.wraps || []).length ? 'display:flex;flex-direction:column;align-items:center;padding:0 16px;' : '');
       g.sec.style.height = '';
       g.mode = 'stack';
     }
@@ -609,7 +615,7 @@
       // Scale every page stage to the screen (see the stage comment above)
       function fitStage(g) {
         var vw = document.documentElement.clientWidth, vh = window.innerHeight;
-        if (vw < STACK_MAX) { stackEnter(g); stackFit(g); return; }
+        if (vw < (g.inner.querySelector('[data-shopify-section]') ? 820 : STACK_MAX)) { stackEnter(g); stackFit(g); return; }
         stackExit(g);
         var H = Math.max(g.inner.offsetHeight, g.inner.scrollHeight);
         var single = H <= g.rh + 2 && !g.inner.querySelector('[data-shopify-section]');   // a one-screen page: fit it fully on the screen (never the shop: its height changes with the category, so its size must not jump)
@@ -727,7 +733,7 @@
         // same rules as the pages: scaled stage on wide screens, readable stacked column on phones
         var g = { sec: wrap, inner: root, rw: rw, rh: rh };
         productResize = function () {
-          var narrow = document.documentElement.clientWidth < STACK_MAX;
+          var narrow = document.documentElement.clientWidth < 820;
           wrap.style.paddingTop = narrow ? '60px' : '';   // room for the close / arrow buttons
           if (narrow) { stackEnter(g); stackFit(g); } else { stackExit(g); productFit(g); }
           if (productGlass) productGlass.redraw();
@@ -856,7 +862,7 @@
       Array.prototype.forEach.call(els, function (el) {
         if (el.hasAttribute('data-fit-size')) { el.style.fontSize = el.getAttribute('data-fit-size'); el.removeAttribute('data-fit-size'); }
       });
-      if (win.innerWidth > STACK_MAX) return;
+      if (win.innerWidth > 820) return;
       Array.prototype.forEach.call(els, function (el) {
         if (!el.textContent.trim() || el.children.length > 2) return;
         if (el.closest && el.closest('[contenteditable="true"]')) return;
