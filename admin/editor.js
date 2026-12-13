@@ -1716,6 +1716,8 @@ function ensureTextToolbar(c) {
     { id: 'q-sm', label: '<span class="tb-fmt">A−</span>', attributes: { title: 'Smaller text' }, command: size(-2) },
     { id: 'q-lg', label: '<span class="tb-fmt">A+</span>', attributes: { title: 'Bigger text' }, command: size(2) },
     { id: 'q-col', label: '<input type="color" class="tb-color" value="#ffffff" title="Text color">', attributes: { title: 'Text color' }, command: () => {} },
+    { id: 'q-link', label: '<span class="tb-fmt" style="font-size:13px">&#128279;</span>', attributes: { title: 'Link: double-click the text, select some words and press this to link just those words (a page, an Instagram account or a web address). With nothing selected it links the whole text box.' },
+      command: () => { if (!linkSelectedWords(c)) { openImagePanel(); showToast('Pick where the whole text box should go in the Link section'); } } },
     ...tb,
   ]);
 }
@@ -2388,7 +2390,7 @@ function syncImagePanel() {
   const isText = !isImageComp(c);
   document.querySelectorAll('#image-panel .bi-img-only').forEach((n) => { n.style.display = isText ? 'none' : ''; });
   document.querySelectorAll('#image-panel .bi-text-only').forEach((n) => { n.style.display = isText ? '' : 'none'; });
-  byId('image-panel').querySelector('.colors-head strong').textContent = isText ? 'Text size' : 'Picture size';
+  byId('image-panel').querySelector('.colors-head strong').textContent = isText ? 'Text: size & link' : 'Picture: size, link, shadow';
   if (isText) { byId('bi-fontsize').value = Math.round(parseFloat(cs.fontSize) || 16); byId('bi-fsslider').value = byId('bi-fontsize').value; }
   const w = String(st.width || '');
   const unit = /%$/.test(w) ? '%' : 'px';
@@ -2487,6 +2489,153 @@ byId('bi-replace').addEventListener('click', () => {
     c.set('toolbar', [{ id: 'q-img', label: '<span class="tb-fmt" style="font-size:11px">Size\u270E</span>', attributes: { title: 'Resize this picture: exact size, proportions, fit, corners' }, command: () => openImagePanel() }, ...tb]);
   };
 })();
+
+// --- Links: a picture or a text box can open a page of the site, an Instagram account or any web address ---
+// (saved as data-link on the element; the live site opens it on click)
+const igUrl = (v) => {
+  v = String(v || '').trim();
+  if (!v) return '';
+  if (/^https?:\/\//i.test(v)) return v;
+  v = v.replace(/^@/, '').replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').trim();
+  return /^[A-Za-z0-9._]+$/.test(v) ? 'https://www.instagram.com/' + v + '/' : '';
+};
+const cleanUrl = (v) => {
+  v = String(v || '').trim();
+  if (!v) return '';
+  if (/^(#|\/|mailto:|tel:|https?:\/\/)/i.test(v)) return v;
+  return /^(www\.)?instagram\.com\//i.test(v) ? 'https://' + v : 'https://' + v;
+};
+function linkParts(url) {
+  url = String(url || '');
+  if (!url) return { kind: '', val: '' };
+  if (url.charAt(0) === '#') return { kind: 'page', val: url.slice(1) };
+  const m = /^https?:\/\/(www\.)?instagram\.com\/([^/?#]+)/i.exec(url);
+  if (m) return { kind: 'ig', val: '@' + m[2] };
+  return { kind: 'url', val: url };
+}
+function getLink(c) {
+  const a = c.getAttributes();
+  if (a['data-link']) return a['data-link'];
+  const par = c.parent();
+  if (isImageComp(c) && par && (par.get('tagName') || '').toLowerCase() === 'a') return par.getAttributes().href || '';
+  return '';
+}
+function setLink(c, url) {
+  if (!c) return;
+  const par = c.parent();
+  const wrapped = isImageComp(c) && par && (par.get('tagName') || '').toLowerCase() === 'a';   // a picture already inside a link: keep that link in step
+  if (url) { c.addAttributes({ 'data-link': url }); if (wrapped) par.addAttributes({ href: url }); }
+  else { c.removeAttributes(['data-link']); if (wrapped) par.addAttributes({ href: '' }); }
+  markDirty(currentPage);
+}
+function showLinkRows(kind) {
+  byId('bi-lrow-page').style.display = kind === 'page' ? '' : 'none';
+  byId('bi-lrow-ig').style.display = kind === 'ig' ? '' : 'none';
+  byId('bi-lrow-url').style.display = kind === 'url' ? '' : 'none';
+}
+function fillLinkPages() {
+  const sel = byId('bi-link-page'), keep = sel.value;
+  sel.innerHTML = pages.map((p) => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.title || p.id) + '</option>').join('');
+  if (keep && pages.some((p) => p.id === keep)) sel.value = keep;
+}
+function applyLinkFromUi() {
+  const c = imgSel();
+  if (!c) return;
+  const kind = byId('bi-link-kind').value;
+  let url = '';
+  if (kind === 'page') url = '#' + byId('bi-link-page').value;
+  else if (kind === 'ig') url = igUrl(byId('bi-link-ig').value);
+  else if (kind === 'url') url = cleanUrl(byId('bi-link-url').value);
+  setLink(c, url);
+}
+// Link only the selected WORDS of a text that is being edited (double-click the text, select words, press the chain button).
+// The editor closes text editing the moment a toolbar button is pressed, so the words are remembered on mouse-down.
+let wordSel = null;
+document.addEventListener('mousedown', (e) => {
+  const t = e.target.closest && e.target.closest('.gjs-toolbar-item');
+  if (!t || !/^Link:/.test(t.title || '')) return;
+  wordSel = null;
+  const c = editor.getSelected(), el = c && c.getEl(), doc = el && el.ownerDocument, s = doc && doc.getSelection();
+  if (!s || !s.rangeCount || s.isCollapsed || !el.isContentEditable || !el.contains(s.anchorNode)) return;
+  const r = s.getRangeAt(0), pre = r.cloneRange();
+  pre.selectNodeContents(el); pre.setEnd(r.startContainer, r.startOffset);
+  const words = s.toString(), start = pre.toString().length;
+  wordSel = { start, end: start + words.length, words };
+}, true);
+function rangeFromOffsets(el, start, end) {
+  const doc = el.ownerDocument, w = doc.createTreeWalker(el, 4), r = doc.createRange();
+  let n, pos = 0, got = false;
+  while ((n = w.nextNode())) {
+    const len = n.nodeValue.length;
+    if (!got && start <= pos + len) { r.setStart(n, start - pos); got = true; }
+    if (got && end <= pos + len) { r.setEnd(n, end - pos); return r; }
+    pos += len;
+  }
+  return null;
+}
+function linkSelectedWords(c) {
+  const ws = wordSel; wordSel = null;
+  const el = c && c.getEl();
+  if (!ws || !el) return false;
+  const ans = window.prompt('Where should "' + ws.words.slice(0, 30) + '" go?\n\n  a page of the site:     #shop   or   #home\n  an Instagram account:  @inteerneets\n  any web address:       https://...\n\n(leave empty to remove the link)', '');
+  if (ans === null) return true;
+  const v = String(ans).trim();
+  const url = !v ? '' : (v.charAt(0) === '@' ? igUrl(v) : cleanUrl(v));
+  if (v && !url) { showToast('That does not look like an Instagram name'); return true; }
+  const doc = el.ownerDocument, sel = doc.getSelection(), r = rangeFromOffsets(el, ws.start, ws.end);
+  if (!r) return true;
+  el.setAttribute('contenteditable', 'true');
+  sel.removeAllRanges(); sel.addRange(r);
+  if (!url) doc.execCommand('unlink');
+  else {
+    const ext = /^https?:\/\//i.test(url);
+    doc.execCommand('insertHTML', false, '<a data-tl="1" href="' + escapeHtml(url) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + ' style="color:inherit;text-decoration:underline;">' + escapeHtml(ws.words) + '</a>');
+  }
+  const html = el.innerHTML;
+  el.removeAttribute('contenteditable');
+  c.components(html);
+  if (url) editor.Css.setRule('a[data-tl]', { color: 'inherit', 'text-decoration': 'underline' });   // saved with the page, shown in the editor too
+  markDirty(currentPage);
+  return true;
+}
+// links inside text keep the colour of the text (the editor drops inline styles on links, so a data attribute + a rule does it; the live site has the same rule)
+function injectLinkCss() {
+  const d = editor.Canvas.getDocument();
+  if (!d || !d.head || d.getElementById('ed-link-css')) return;
+  const s = d.createElement('style');
+  s.id = 'ed-link-css'; s.textContent = 'a[data-tl]{color:inherit;text-decoration:underline;}';
+  d.head.appendChild(s);
+}
+editor.on('canvas:frame:load', injectLinkCss);
+injectLinkCss();
+const biShadowEd = makeShadowEditor(byId('bi-shadow-box'), {
+  spread: false,
+  onChange: (v) => { const c = imgSel(); if (c && isImageComp(c)) { c.addStyle({ filter: wrapDrop(v) }); markDirty(currentPage); } },
+});
+(function extendImagePanel() {
+  const base = syncImagePanel;
+  syncImagePanel = function () {
+    base();
+    const c = imgSel();
+    if (!c) return;
+    fillLinkPages();
+    const lp = linkParts(getLink(c));
+    byId('bi-link-kind').value = lp.kind;
+    if (lp.kind === 'page' && pages.some((p) => p.id === lp.val)) byId('bi-link-page').value = lp.val;
+    byId('bi-link-ig').value = lp.kind === 'ig' ? lp.val : '';
+    byId('bi-link-url').value = lp.kind === 'url' ? lp.val : '';
+    showLinkRows(lp.kind);
+    if (isImageComp(c)) {
+      const el = c.getEl();
+      const f = el ? el.ownerDocument.defaultView.getComputedStyle(el).filter : 'none';
+      biShadowEd.set(f && f !== 'none' ? f : 'none');
+    }
+  };
+})();
+byId('bi-link-kind').addEventListener('change', () => { showLinkRows(byId('bi-link-kind').value); applyLinkFromUi(); });
+byId('bi-link-page').addEventListener('change', applyLinkFromUi);
+byId('bi-link-ig').addEventListener('input', applyLinkFromUi);
+byId('bi-link-url').addEventListener('input', applyLinkFromUi);
 
 editor.on('component:add', ensureExtraTools);
 editor.on('component:selected', ensureExtraTools);

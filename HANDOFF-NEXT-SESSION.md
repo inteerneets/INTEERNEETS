@@ -86,3 +86,12 @@ npx wrangler deploy                                    # promote to live when re
 - **Visitors** (`shopify-shop.js`, gallery in `addProduct`): picking a colour shows that colour's own pictures (with thumbnails); a colour without its own pictures shows the general set (or Shopify's picture, as before). A picture's name is shown under the big picture when one was given. Old one-picture-per-colour (Shop panel > Products) still works as a fallback.
 - Also today: picture background transparent by default (`card_bg`), editor product page previews the real description, tiny middle-finger cursor (`images/cursor-middle-finger.png`).
 - **Test-cleanup warning:** never delete `content/page-product-*.json` by pattern after a test; real product page designs are saved there by the live editor. Use `git checkout -- content` only.
+
+
+## 8. Links on pictures and text, Instagram, picture shadow (2026-12-13)
+
+- **Picture / text panel** (editor, `Size` button on a picture or text; code in `admin/editor.js` "Links" section, markup in `admin/index.html` `#image-panel`): "Goes to" = a page of the site, an Instagram account (`@name` becomes `https://www.instagram.com/name/`) or any web address. Saved as `data-link` on the element. Pictures also get "Picture shadow / glow" (a `filter: drop-shadow(...)`).
+- **Words inside a text:** double-click the text, select words, press the chain button on the text toolbar (`q-link`, `linkSelectedWords`). The editor closes text editing the moment a toolbar button is pressed, so the selection is remembered on mouse-down (`wordSel`). The result is `<a data-tl="1" href=... target="_blank">`; the rule `a[data-tl]{color:inherit;text-decoration:underline}` is in `index.html` and saved into the page CSS (`editor.Css.setRule`).
+- **Live site** (`index.html`, after `glassScroll()`): one click handler for `[data-link]`: `#page` scrolls to that page (closing a product page first), `http(s)` opens a new tab, anything else opens in the same tab.
+- Not built: a live Instagram photo feed (Instagram needs its own API / a paid widget). The links open the account.
+- **Test tip:** never `return editor.select(...)` from Playwright `evaluate` (it tries to serialise the whole editor and fails with a fake "navigation" error); use braces: `() => { editor.select(x); }`.

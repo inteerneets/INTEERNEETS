@@ -92,6 +92,7 @@
     a, a *, button, button *, [role="button"], select, label, summary { cursor: pointer; }
     input, textarea { -webkit-user-select: text; user-select: text; cursor: text; }
     img { -webkit-user-drag: none; user-drag: none; }
+    a[data-tl] { color: inherit; text-decoration: underline; }   /* words linked inside a text (set in the editor) keep the text's colour */
     /* Tiny Middle Finger - https://www.cursors-4u.com/cursor/tiny-middle-finger (own copy of the picture, 24x24, tip at 12,5) */
     * { cursor: url('/images/cursor-middle-finger.png') 12 5, auto !important; }
     /* End www.Cursors-4U.com Code */
@@ -943,6 +944,22 @@
   
     // ?? Glass scrollbar (desktop / mouse only) ??
     glassScroll();
+
+    // Links set in the editor on pictures / text boxes (data-link): a page of the site, an Instagram account or any web address
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest && e.target.closest('[data-link]');
+      if (!el) return;
+      var url = el.getAttribute('data-link');
+      if (!url) return;
+      e.preventDefault();
+      if (url.charAt(0) === '#') {
+        var t = document.getElementById(url.slice(1));
+        if (t) { closeProduct(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        return;
+      }
+      if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
+      else window.location.href = url;
+    });
   </script>
 <script src="/spotify-player.js?v=20261117d"></script>
 <script>
