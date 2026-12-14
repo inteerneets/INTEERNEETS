@@ -146,17 +146,7 @@
   "product_variant_images": {},
   "shop_opts": {},
   "product_badges": {},
-  "product_hidden": {
-    "15894861382009": true,
-    "15894861316473": true,
-    "15894861119865": true,
-    "15894861021561": true,
-    "15894860693881": true,
-    "15894860890489": true,
-    "15894860923257": true,
-    "15894860628345": true,
-    "15894860562809": true
-  },
+  "product_hidden": {},
   "site_fonts": [
     {
       "name": "Inter 18pt Bold",
