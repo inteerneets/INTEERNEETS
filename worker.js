@@ -6,6 +6,9 @@ import { onRequest, serveFromGithub } from './functions/api/[[route]].js';
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.hostname === 'www.inteerneets.com') {
+      return Response.redirect(`https://inteerneets.com${url.pathname}${url.search}`, 301);
+    }
     if (url.pathname.startsWith('/api/')) {
       return onRequest({ request, env, waitUntil: (p) => ctx.waitUntil(p) });
     }

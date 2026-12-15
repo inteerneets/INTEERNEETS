@@ -3,7 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>INTEERNEETS</title>
+  <title>INTEERNEETS — From the Other Side of the Screen | Market</title>
+  <meta name="description" content="INTEERNEETS — from the other side of the screen. Explore the official INTEERNEETS Market for limited drops, apparel, and upcoming releases.">
+  <link rel="canonical" href="https://inteerneets.com/">
+  <meta property="og:title" content="INTEERNEETS — From the Other Side of the Screen">
+  <meta property="og:description" content="INTEERNEETS — from the other side of the screen. Explore the official INTEERNEETS Market for limited drops, apparel, and upcoming releases.">
+  <meta property="og:url" content="https://inteerneets.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://inteerneets.com/images/uploads/weblogo.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Inter:wght@100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Oswald:wght@200..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Raleway:ital,wght@0,100..900;1,100..900&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
@@ -111,7 +119,7 @@
   <div id="loading-screen"><div id="ld-root"><div id="ld-default"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
   <div id="bg-stack"></div>
   <div id="shade"></div>
-  <nav id="nav"></nav>
+  <nav id="nav"><a href="#home">Home</a><a href="#shop">MARKET</a></nav>
   <script>
   // Cart button: drawn at once (from what the last visit remembered), then kept in sync with Shopify's own button.
   (function () {
@@ -162,7 +170,18 @@
     setInterval(sync, 600);
   })();
   </script>
-  <main id="pages"></main>
+  <main id="pages">
+    <section id="home" class="site-page">
+      <h1>INTEERNEETS</h1>
+      <p>from the other side of the screen</p>
+      <p>INTEERNEETS IS LEVELING UP. WE'RE LOCKED IN BUILDING SOMETHING MASSIVE BEHIND THE SCENES. THIS IS JUST THE STATIC BEFORE THE SIGNAL HITS — STAY TUNED.</p>
+      <a href="#shop">+INTEERNEETS MARKET+</a>
+    </section>
+    <section id="shop" class="site-page">
+      <h2>+INTEERNEETS MARKET+</h2>
+      <p>Explore official INTEERNEETS Market drops, apparel, and releases.</p>
+    </section>
+  </main>
 
   <script>
     var IS_LOCAL = ['localhost', '127.0.0.1'].indexOf(location.hostname) !== -1;
@@ -499,6 +518,9 @@
       var nav = document.getElementById('nav');
       var stack = document.getElementById('bg-stack');
       var main = document.getElementById('pages');
+      nav.innerHTML = '';
+      stack.innerHTML = '';
+      main.innerHTML = '';
       var fonts = [];
       var layers = [], layerRgbs = [], sections = [], links = [], stages = [];
 
