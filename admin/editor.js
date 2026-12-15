@@ -709,7 +709,7 @@ function renderTabsCore() {
   [...pages, ...SPECIAL_PAGES].forEach((p) => {
     const isError = SPECIAL_PAGES.some((s) => s.id === p.id);
     const b = document.createElement('button');
-    b.className = 'page-btn' + ((p.id === currentPage || (p.id === PRODUCT_PAGE.id && isProductPageId(currentPage))) ? ' active' : '') + (isError ? ' error-tab' : '');
+    b.className = 'page-btn' + ((p.id === currentPage || (p.id === PRODUCT_PAGE.id && isProductPageId(currentPage))) ? ' active' : '') + (isError ? ' error-tab' : '') + (p.hidden ? ' tab-hidden' : '');
     b.dataset.page = p.id;
     b.title = p.id === LOGIN_PAGE.id
       ? 'Design the password screen shown before this editor opens'
@@ -719,7 +719,9 @@ function renderTabsCore() {
       ? 'Design the loading screen visitors see while the site loads'
       : isError
         ? 'Design the page visitors see when they open an address that does not exist (404)'
-        : 'Click to edit this page. Double-click to rename.';
+        : p.hidden
+          ? 'Hidden from visitors — click to edit, double-click to rename, click the eye icon to show on the site'
+          : 'Click to edit this page. Double-click to rename.';
     b.appendChild(document.createTextNode(p.title));
     if (dirty.has(p.id)) {
       const dot = document.createElement('span');
@@ -729,6 +731,12 @@ function renderTabsCore() {
       b.appendChild(dot);
     }
     if (p.id !== 'home' && !isError) {
+      const eye = document.createElement('span');
+      eye.className = 'tab-eye';
+      eye.innerHTML = `<i class="fa ${p.hidden ? 'fa-eye-slash' : 'fa-eye'}" aria-hidden="true"></i>`;
+      eye.title = p.hidden ? 'Hidden from visitors — click to show on the site' : 'Visible to visitors — click to hide while editing';
+      eye.addEventListener('click', (e) => { e.stopPropagation(); togglePageHidden(p.id); });
+      b.appendChild(eye);
       const x = document.createElement('span');
       x.className = 'tab-x';
       x.textContent = '×';
@@ -797,6 +805,16 @@ function renamePage(id) {
   pagesDirty = true;
   renderTabs();
   showToast('Renamed — press Save to publish');
+}
+
+function togglePageHidden(id) {
+  const p = pages.find((x) => x.id === id);
+  if (!p || p.id === 'home') return;
+  if (p.hidden) delete p.hidden; else p.hidden = true;
+  pagesDirty = true;
+  markDirty(currentPage);
+  renderTabs();
+  showToast(p.hidden ? `"${p.title}" hidden from visitors — press Save to publish` : `"${p.title}" visible to visitors — press Save to publish`);
 }
 
 async function deletePage(id) {

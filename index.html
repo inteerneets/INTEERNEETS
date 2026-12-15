@@ -848,7 +848,8 @@
       getContent('pages.json').then(function (j) { return (j && j.pages && j.pages.length) ? j.pages : DEFAULT_PAGES; }).catch(function () { return DEFAULT_PAGES; }),
       getContent('settings.json').catch(function () { return {}; })
     ]).then(function (r) {
-      var pages = r[0];
+      var pages = r[0].filter(function (p) { return !p.hidden || p.id === 'home'; });
+      if (!pages.length) pages = r[0].slice(0, 1);
       settings = r[1] || {};
       applySettings(settings);
       try { if (!(settings.shopify_domain && settings.shopify_storefront_token) && window.__cartFastOff) window.__cartFastOff(); } catch (e) { /* ignore */ }

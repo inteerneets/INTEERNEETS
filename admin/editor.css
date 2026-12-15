@@ -542,6 +542,12 @@ a.tb-btn:hover { color: #ddd; border-color: #555; }
 .page-btn { white-space: nowrap; flex-shrink: 0; }
 .page-btn .tab-dot { color: #e53935; margin-left: 6px; font-size: 10px; }
 .page-btn.active .tab-dot { color: #fff; }
+.page-btn .tab-eye { margin-left: 8px; opacity: .55; font-size: 12px; line-height: 1; }
+.page-btn .tab-eye:hover { opacity: 1; }
+.page-btn.tab-hidden { opacity: .62; border-style: dashed; }
+.page-btn.tab-hidden.active { opacity: 1; }
+.page-btn.tab-hidden .tab-eye { opacity: .95; color: #ff8a80; }
+.page-btn.active.tab-hidden .tab-eye { color: #fff; }
 .page-btn .tab-x { margin-left: 8px; opacity: .6; font-size: 14px; line-height: 1; }
 .page-btn .tab-x:hover { opacity: 1; }
 .add-page-btn { border-style: dashed; color: #e53935; }
